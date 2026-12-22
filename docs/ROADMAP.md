@@ -1,15 +1,14 @@
 # Roadmap
 
 1. **Long run.** Cast a loop overnight and check that it is still playing smoothly.
-2. **AppArmor profile.** Confirm on a real Home Assistant that nothing Loopcast needs is blocked.
-3. **Apple TV.** Try pyatv's open fix against a real Apple TV, then choose between waiting and the sidecar.
-4. **Everyday use.** Resume after a TV or Home Assistant restart, import clips already in `/media`, thumbnails.
-5. **Optional: native Chromecast sender**, for use without Home Assistant.
+2. **Apple TV.** Try pyatv's open fix against a real Apple TV, then choose between waiting and the sidecar.
+3. **Everyday use.** Resume after a TV or Home Assistant restart, import clips already in `/media`, thumbnails.
+4. **Optional: native Chromecast sender**, for use without Home Assistant.
 
 ## Open questions
 
 - Which Chromecast model? First and second generation can't play 1080p at 60 fps, so they need a 30 fps version made at ingest.
-- Which tvOS version? It decides how urgent step 3 is.
+- Which tvOS version? It decides how urgent step 2 is.
 - Should ingest find and fix imperfect loops, by searching for matching frames or crossfading?
 
 ## Known limits

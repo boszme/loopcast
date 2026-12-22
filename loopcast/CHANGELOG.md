@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0 - 2026-12-23
+
+### Added
+
+- The original video is kept in the `loopcast` folder of your media, so you can find and play it under My media. Clips take up about twice the space.
+
+### Changed
+
+- Streaming files are in a hidden folder, so they no longer clutter My media. Existing clips are moved and keep working, but their original videos were not kept: upload a clip again if you want it to appear.
+- Deleting a clip also deletes its original video. The page says so before you confirm.
+
 ## 0.4.0 - 2026-12-23
 
 ### Changed

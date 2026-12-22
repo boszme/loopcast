@@ -112,7 +112,7 @@ async function refresh(keep) {
       return `Sent ${l.name} to the TV.`;
     }));
     play.disabled = !s.devices.length || !l.url;
-    li.append(name, play, a, button("Delete", () => confirm(`Delete ${l.name}?`) &&
+    li.append(name, play, a, button("Delete", () => confirm(`Delete ${l.name}?` + (l.source ? ` This also deletes "${l.source}" from your media folder.` : "")) &&
       act("Deleting…", async () => { await call("DELETE", "api/loops/" + l.id); })));
     return li;
   }));
@@ -130,7 +130,7 @@ $("add").onsubmit = async e => {
   uploading = true; pace = {};
   showJob(`Uploading: ${name}`, "upload", 0);
   try {
-    await send("api/loops?name=" + encodeURIComponent(name), f, (n, total) => n < total
+    await send("api/loops?name=" + encodeURIComponent(f.name), f, (n, total) => n < total
       ? showJob(`Uploading: ${name}`, "upload", n / total, `${mb(n)} of ${mb(total)} MB`)
       : showJob(`Uploading: ${name}`, "upload", -1, "Sent. Waiting for Loopcast…"));
     e.target.reset();

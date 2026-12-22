@@ -8,7 +8,8 @@ There is nothing to configure. TVs must already be set up in Home Assistant, for
 
 The clip should already loop cleanly. Loopcast removes the player's restart gap; it does not hide a visible jump in the clip itself.
 
-**Storage:** clips are kept in the `loopcast` folder of the `media` share, already cut up for streaming, so each one is a folder and not a single video file. Delete clips on the Loopcast page.
+**Storage:** the videos you upload are kept in the `loopcast` folder of the `media` share, so they also appear under My media. The files for streaming are in a hidden folder beside them, `.streams`, and take up about as much space again.
+Delete clips on the Loopcast page, which removes both. If you delete only the video in the media folder, the clip can still be played on your TVs.
 Home Assistant's backups contain them only if you include the media folder. Uninstalling Loopcast leaves them in place.
 
 **Permissions:** Loopcast uses the Home Assistant API to list your TVs and start playback,

@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -183,6 +184,7 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 		Name    string  `json:"name"`
 		Seconds float64 `json:"seconds"`
 		URL     string  `json:"url"`
+		Source  string  `json:"source"`
 	}
 	loops, err := s.Lib.List()
 	if err != nil {
@@ -196,7 +198,7 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 		if mediaErr == nil {
 			url = streamURL(media, l.ID)
 		}
-		items = append(items, item{l.ID, l.Name, float64(l.LoopTicks) / hls.SampleRate, url})
+		items = append(items, item{l.ID, l.Name, float64(l.LoopTicks) / hls.SampleRate, url, l.Source})
 	}
 	devices, warn := []target.Device{}, ""
 	if s.Backend == nil {
@@ -253,10 +255,13 @@ func (s *Server) play(w http.ResponseWriter, r *http.Request) {
 	http.Error(w, "unknown device", http.StatusNotFound)
 }
 
+var extRE = regexp.MustCompile(`\.[A-Za-z0-9]{1,5}$`)
+
 // upload stores the request body, then packages it in the background, one at a time.
 func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
-	name := strings.TrimSpace(r.URL.Query().Get("name"))
-	if name == "" || len(name) > 200 {
+	file := strings.TrimSpace(r.URL.Query().Get("name")) // such as "Fireplace.mp4"
+	name := strings.TrimSpace(strings.TrimSuffix(file, extRE.FindString(file)))
+	if name == "" || len(file) > 200 {
 		http.Error(w, "give the loop a name", http.StatusBadRequest)
 		return
 	}
@@ -297,10 +302,10 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 		src := filepath.Join(work, "source")
 		loop, err := ingest.Package(context.Background(), src, work, strings.ToLower(rand.Text())[:16], name, progress)
 		if err == nil {
-			err = errors.Join(os.Remove(src), os.Chmod(work, 0o755))
+			err = os.Chmod(work, 0o755)
 		}
 		if err == nil {
-			err = s.Lib.Add(work, loop)
+			err = s.Lib.Add(work, loop, src, file)
 		}
 		done(err)
 	}()

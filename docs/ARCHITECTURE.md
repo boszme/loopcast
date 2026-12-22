@@ -22,7 +22,7 @@ flowchart LR
 | Package | Job |
 |---|---|
 | `internal/ingest` | Packages an upload into `init.mp4` and `seg-N.m4s` |
-| `internal/library` | One folder per loop, plus `loop.json`. In Home Assistant: `/media/loopcast` |
+| `internal/library` | The original videos, plus `.streams/<id>/` with the segments and `loop.json` of each loop. In Home Assistant: `/media/loopcast` |
 | `internal/hls` | Live playlist from the clock; shifts segment timestamps |
 | `internal/target` | `Backend` interface and the Home Assistant implementation |
 | `internal/supervisor` | Finds the LAN address of the media server |
@@ -66,7 +66,7 @@ As a Home Assistant app, Loopcast asks the Supervisor which address the TVs can 
 - An automated test covers 44.1 kHz audio, B-frames and clips with hidden frames.
 - ffmpeg as a live client, across loop points.
 
-- As a Home Assistant app on an Odroid N2+ (`aarch64`), casting to a Chromecast.
+- As a Home Assistant app on an Odroid N2+ (`aarch64`), casting to a Chromecast, with the AppArmor profile.
 - On GitHub, for every pull request: the `amd64` container under its AppArmor profile, from upload to stream (`.github/smoke.sh`).
 
 Not tested: runs of many hours on a TV, and real Apple TVs.

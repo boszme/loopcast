@@ -33,7 +33,7 @@ func TestUploadReportsProgress(t *testing.T) {
 	h := (&Server{Lib: lib, MaxUpload: 1 << 30}).Admin()
 	upload := func(body *os.File) int {
 		w := httptest.NewRecorder()
-		h.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/api/loops?name=clip", body))
+		h.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/api/loops?name=clip.mp4", body))
 		return w.Code
 	}
 	follow := func() (steps []string, partial bool, failed string) {
@@ -71,7 +71,7 @@ func TestUploadReportsProgress(t *testing.T) {
 	if failed != "" || !partial || !strings.Contains(strings.Join(steps, "|"), "Converting the video") {
 		t.Errorf("steps %q, partial progress %v, error %q", steps, partial, failed)
 	}
-	if loops, err := lib.List(); err != nil || len(loops) != 1 {
+	if loops, err := lib.List(); err != nil || len(loops) != 1 || loops[0].Name != "clip" || loops[0].Source != "clip.mp4" {
 		t.Errorf("loops %v, error %v", loops, err)
 	}
 
@@ -96,7 +96,7 @@ func TestMissingMediaURL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := lib.Add(work, &hls.Loop{ID: "abcdefgh", LoopTicks: 48000, Segments: []float64{1}}); err != nil {
+	if err := lib.Add(work, &hls.Loop{ID: "abcdefgh", LoopTicks: 48000, Segments: []float64{1}}, "", ""); err != nil {
 		t.Fatal(err)
 	}
 	for media, want := range map[string]string{"": "", "http://10.0.0.2:8098/": "http://10.0.0.2:8098/hls/abcdefgh/live.m3u8"} {
