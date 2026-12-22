@@ -35,7 +35,9 @@ type Server struct {
 	MaxUpload int64
 
 	mu     sync.Mutex
-	job    string // name being packaged
+	job    string // name being uploaded or packaged
+	step   string // what is happening to it
+	done   float64
 	jobErr string
 }
 
@@ -128,6 +130,12 @@ func (s *Server) Admin() http.Handler {
 		w.Write(index)
 	})
 	mux.HandleFunc("GET /api/state", s.state)
+	// Polled every second during a job, so unlike state it doesn't ask Home Assistant.
+	mux.HandleFunc("GET /api/job", func(w http.ResponseWriter, _ *http.Request) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		reply(w, map[string]any{"name": s.job, "step": s.step, "done": s.done, "error": s.jobErr})
+	})
 	mux.HandleFunc("POST /api/loops", s.upload)
 	mux.HandleFunc("DELETE /api/loops/{id}", func(w http.ResponseWriter, r *http.Request) {
 		if err := s.Lib.Delete(r.PathValue("id")); err != nil {
@@ -237,12 +245,12 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "another video is still being prepared", http.StatusConflict)
 		return
 	}
-	s.job, s.jobErr = name, ""
+	s.job, s.step, s.done, s.jobErr = name, "Uploading", ingest.Unknown, ""
 	s.mu.Unlock()
 	done := func(err error) {
 		s.mu.Lock()
 		defer s.mu.Unlock()
-		s.job = ""
+		s.job, s.step = "", ""
 		if err != nil {
 			slog.Error("ingest failed", "name", name, "err", err)
 			s.jobErr = name + ": " + err.Error()
@@ -258,10 +266,15 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	progress := func(step string, done float64) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.step, s.done = step, done
+	}
 	go func() {
 		defer os.RemoveAll(work) // a no-op once Add has moved it
 		src := filepath.Join(work, "source")
-		loop, err := ingest.Package(context.Background(), src, work, strings.ToLower(rand.Text())[:16], name)
+		loop, err := ingest.Package(context.Background(), src, work, strings.ToLower(rand.Text())[:16], name, progress)
 		if err == nil {
 			err = errors.Join(os.Remove(src), os.Chmod(work, 0o755))
 		}

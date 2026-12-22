@@ -35,7 +35,7 @@ func TestLoopIsSeamless(t *testing.T) {
 	for name, src := range map[string]string{"whole": whole, "hidden": hidden} {
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
-			loop, err := Package(ctx, src, dir, "abcdefgh", name)
+			loop, err := Package(ctx, src, dir, "abcdefgh", name, func(string, float64) {})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -133,7 +133,7 @@ func TestEverySegmentHasItsAudio(t *testing.T) {
 		"-c:v", "libx264", "-preset", "ultrafast", "-g", "60", "-pix_fmt", "yuv420p", "-c:a", "aac", src); err != nil {
 		t.Fatal(err)
 	}
-	loop, err := Package(ctx, src, dir, "abcdefgh", "long")
+	loop, err := Package(ctx, src, dir, "abcdefgh", "long", func(string, float64) {})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -158,5 +158,19 @@ func TestEverySegmentHasItsAudio(t *testing.T) {
 		if math.Abs(got-want) > 0.1 {
 			t.Errorf("segment %d has %.2f s of audio, want %.2f s", i, got, want)
 		}
+	}
+}
+
+func TestProgressWriter(t *testing.T) {
+	var got []float64
+	w := &progressWriter{total: 10, report: func(done float64) { got = append(got, done) }}
+	// ffmpeg's output can arrive split anywhere.
+	for _, s := range []string{"frame=1\nout_time_us=N/A\nout_ti", "me_us=2500000\nprogress=continue\nout_time_us=", "11000000\n"} {
+		if n, err := w.Write([]byte(s)); n != len(s) || err != nil {
+			t.Fatal(n, err)
+		}
+	}
+	if len(got) != 2 || got[0] != 0.25 || got[1] != 1 {
+		t.Errorf("got %v, want [0.25 1]", got)
 	}
 }

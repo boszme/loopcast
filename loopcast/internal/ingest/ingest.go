@@ -35,18 +35,55 @@ type probe struct {
 	} `json:"streams"`
 }
 
+// Progress is told what Package is doing. done runs from 0 to 1, or is Unknown.
+type Progress func(step string, done float64)
+
+const Unknown = -1.0
+
+// progressWriter reads what ffmpeg writes for "-progress".
+type progressWriter struct {
+	line   []byte
+	total  float64 // seconds of output expected
+	report func(done float64)
+}
+
+func (w *progressWriter) Write(b []byte) (int, error) {
+	w.line = append(w.line, b...)
+	for {
+		line, rest, ok := bytes.Cut(w.line, []byte("\n"))
+		if !ok {
+			return len(b), nil
+		}
+		w.line = rest
+		v, ok := strings.CutPrefix(strings.TrimSpace(string(line)), "out_time_us=")
+		if !ok {
+			continue
+		}
+		// The value is N/A until the first frame is out.
+		if us, err := strconv.ParseFloat(v, 64); err == nil {
+			w.report(min(max(us/1e6/w.total, 0), 1))
+		}
+	}
+}
+
 func run(ctx context.Context, name string, args ...string) ([]byte, error) {
-	var out, errb bytes.Buffer
+	var out bytes.Buffer
+	err := runTo(ctx, &out, name, args...)
+	return out.Bytes(), err
+}
+
+func runTo(ctx context.Context, out io.Writer, name string, args ...string) error {
+	var errb bytes.Buffer
 	cmd := exec.CommandContext(ctx, name, args...)
-	cmd.Stdout, cmd.Stderr = &out, &errb
+	cmd.Stdout, cmd.Stderr = out, &errb
 	if err := cmd.Run(); err != nil {
 		msg := strings.TrimSpace(errb.String())
 		if len(msg) > 500 {
 			msg = msg[len(msg)-500:]
 		}
-		return nil, fmt.Errorf("%s: %w: %s", name, err, msg)
+		return fmt.Errorf("%s: %w: %s", name, err, msg)
 	}
-	return out.Bytes(), nil
+	return nil
 }
 
 func ffmpeg(ctx context.Context, args ...string) error {
@@ -58,7 +95,8 @@ func ffmpeg(ctx context.Context, args ...string) error {
 //
 // The loop is made to last exactly M AAC frames. Video timestamps and audio are
 // stretched to match, by at most half an AAC frame (11 ms) over the whole clip.
-func Package(ctx context.Context, src, dir, id, name string) (*hls.Loop, error) {
+func Package(ctx context.Context, src, dir, id, name string, progress Progress) (*hls.Loop, error) {
+	progress("Checking the clip", Unknown)
 	raw, err := run(ctx, "ffprobe", "-v", "error", "-show_streams", "-of", "json", src)
 	if err != nil {
 		return nil, err
@@ -100,16 +138,22 @@ func Package(ctx context.Context, src, dir, id, name string) (*hls.Loop, error) 
 
 	// Video: same frames, timestamps scaled to the loop length.
 	video := filepath.Join(tmp, "v.mp4")
-	args := []string{"-itsscale", strconv.FormatFloat(loopSec/dur, 'f', 12, 64), "-i", src, "-map", "0:v:0"}
+	step := "Converting the video"
+	args := []string{"-nostdin", "-v", "error", "-y", "-nostats", "-progress", "pipe:1", "-itsscale", strconv.FormatFloat(loopSec/dur, 'f', 12, 64), "-i", src, "-map", "0:v:0"}
 	if canCopy {
+		step = "Copying the video"
 		args = append(args, "-c:v", "copy")
 	} else {
 		args = append(args, "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
 			"-force_key_frames", "expr:gte(t,n_forced*4)", "-sc_threshold", "0")
 	}
-	if err := ffmpeg(ctx, append(args, "-video_track_timescale", "48000", video)...); err != nil {
+	progress(step, 0)
+	pw := &progressWriter{total: loopSec, report: func(done float64) { progress(step, done) }}
+	if err := runTo(ctx, pw, "ffmpeg", append(args, "-video_track_timescale", "48000", video)...); err != nil {
 		return nil, err
 	}
+
+	progress("Preparing the sound", Unknown)
 
 	pcm := filepath.Join(tmp, "a.pcm")
 	if err := writePCM(ctx, src, pcm, hasAudio, dur, ticks); err != nil {
@@ -124,6 +168,7 @@ func Package(ctx context.Context, src, dir, id, name string) (*hls.Loop, error) 
 		"-c:a", "aac", "-b:a", "160k", audio); err != nil {
 		return nil, err
 	}
+	progress("Cutting it into segments", Unknown)
 	// Trim in a separate step. Dropping the first pass while segmenting would hold
 	// audio back, and leave the early segments without any.
 	middle := filepath.Join(tmp, "m.mp4")

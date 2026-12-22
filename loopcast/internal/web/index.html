@@ -11,6 +11,7 @@ li{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;padding:.75rem 
 ul{list-style:none;padding:0;margin:0}li span{flex:1 1 12rem}
 button,select,input{font:inherit;padding:.4rem .8rem;max-width:100%}small{opacity:.75}
 #msg{min-height:1.5rem}
+#job progress{width:100%;height:1rem}#job p{margin:.25rem 0;font-variant-numeric:tabular-nums}
 </style>
 <h1>Loopcast</h1>
 <p><label>Play on <select id="dev"></select></label> <button id="stop">Stop</button></p>
@@ -19,8 +20,13 @@ button,select,input{font:inherit;padding:.4rem .8rem;max-width:100%}small{opacit
 <h2>Add a loop</h2>
 <form id="add">
   <p><input type="file" id="file" accept="video/*" required aria-label="Video file"></p>
-  <button>Upload</button>
+  <button id="up">Upload</button>
 </form>
+<div id="job" hidden>
+  <p id="jobtext" role="status"></p>
+  <progress id="bar" aria-labelledby="jobtext"></progress>
+  <p><small id="jobinfo"></small></p>
+</div>
 <script>
 // All URLs are relative, so this works under Home Assistant's ingress path.
 const $ = id => document.getElementById(id), say = t => $("msg").textContent = t;
@@ -38,6 +44,56 @@ async function act(text, fn) {
 function button(text, fn) {
   const b = document.createElement("button");
   b.textContent = text; b.onclick = fn; return b;
+}
+let uploading = false, watching = false, pace = {};
+// Seconds left, judged by the speed since this step was first seen.
+function left(step, done) {
+  const now = Date.now() / 1000;
+  if (pace.step !== step) pace = {step, now, done};
+  const t = now - pace.now, d = done - pace.done;
+  if (t < 3 || d < .01) return "";
+  const s = (1 - done) * t / d;
+  return s < 60 ? ` · about ${Math.max(1, Math.round(s))} s left` : ` · about ${Math.round(s / 60)} min left`;
+}
+// done is 0 to 1; below 0 means unknown, and the bar just moves.
+function showJob(text, step, done, info) {
+  $("job").hidden = $("up").disabled = false;
+  $("jobtext").textContent = text;
+  $("bar").hidden = !step;
+  $("jobinfo").textContent = "";
+  if (!step) return;
+  $("up").disabled = true;
+  if (done < 0) { $("bar").removeAttribute("value"); $("jobinfo").textContent = info || ""; return; }
+  $("bar").value = done;
+  $("jobinfo").textContent = `${Math.floor(done * 100)}%${info ? " · " + info : ""}${left(step, done)}`;
+}
+async function watch() {
+  if (watching || uploading) return;
+  watching = true;
+  let name = "", j;
+  for (;;) {
+    try {
+      j = await (await call("GET", "api/job")).json();
+      if (!j.name) break;
+      name = j.name;
+      showJob(`${j.step}: ${name}`, j.step, j.done);
+    } catch (e) { showJob("Lost contact with Loopcast. Trying again…", "retry", -1); }
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  watching = false;
+  showJob(j.error ? `Failed: ${j.error}` : name ? `${name} is ready.` : "Finished.");
+  refresh(true);
+}
+// fetch can't report upload progress, so this uses XMLHttpRequest.
+function send(url, file, onprogress) {
+  return new Promise((ok, fail) => {
+    const x = new XMLHttpRequest();
+    x.open("POST", url);
+    x.upload.onprogress = e => onprogress(e.loaded, e.total);
+    x.onload = () => x.status < 300 ? ok() : fail(new Error(x.responseText.trim() || `error ${x.status}`));
+    x.onerror = () => fail(new Error("the connection was lost"));
+    x.send(file);
+  });
 }
 async function refresh(keep) {
   if (busy) return;
@@ -60,20 +116,30 @@ async function refresh(keep) {
       act("Deleting…", async () => { await call("DELETE", "api/loops/" + l.id); })));
     return li;
   }));
-  if (s.job) say(`Preparing ${s.job}…`);
-  else if (s.job_error) say(s.job_error);
-  else if (s.warning) say(s.warning);
+  if (s.job) watch();
+  else if (s.job_error && !uploading) showJob(`Failed: ${s.job_error}`);
+  if (s.warning) say(s.warning);
   else if (!keep) say(s.loops.length ? "" : "No loops yet. Add one below.");
 }
 $("stop").onclick = () => act("Stopping…", async () => {
   await call("POST", "api/stop", JSON.stringify({device: $("dev").value})); return "Stopped."; });
-$("add").onsubmit = e => {
+$("add").onsubmit = async e => {
   e.preventDefault();
-  const f = $("file").files[0];
-  act("Uploading…", async () => {
-    await call("POST", "api/loops?name=" + encodeURIComponent(f.name.replace(/\.[^.]+$/, "")), f);
+  if (uploading || watching) return;
+  const f = $("file").files[0], name = f.name.replace(/\.[^.]+$/, ""), mb = n => (n / 1e6).toFixed(n < 1e7 ? 1 : 0);
+  uploading = true; pace = {};
+  showJob(`Uploading: ${name}`, "upload", 0);
+  try {
+    await send("api/loops?name=" + encodeURIComponent(name), f, (n, total) => n < total
+      ? showJob(`Uploading: ${name}`, "upload", n / total, `${mb(n)} of ${mb(total)} MB`)
+      : showJob(`Uploading: ${name}`, "upload", -1, "Sent. Waiting for Loopcast…"));
     e.target.reset();
-  });
+    uploading = false;
+    watch();
+  } catch (err) {
+    uploading = false;
+    showJob(`Upload failed: ${err.message}`);
+  }
 };
 refresh(); setInterval(() => refresh(true), 5000);
 </script>
