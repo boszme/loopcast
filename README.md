@@ -3,7 +3,7 @@
 Plays short video clips as endless, gapless loops on Chromecast and Apple TV, from a small web UI.
 Runs as a Home Assistant app (formerly "add-on") or as a plain Docker container.
 
-**Status: early prototype.** The looping engine is tested. Casting to real TVs is not, and Apple TV is known to be blocked on tvOS 26. See [Roadmap](docs/ROADMAP.md).
+**Status: early, but working.** It runs on Home Assistant OS on an Odroid N2+ and casts to a Chromecast. Apple TV is untested and known to be blocked on tvOS 26. See [Roadmap](docs/ROADMAP.md).
 
 ## Run it locally
 
@@ -30,7 +30,9 @@ Needs Home Assistant OS, on `aarch64` or `amd64`. HACS does not install apps.
 
 To test a change, copy the folder again and choose **Rebuild** on the app's page. If `config.yaml` changed, raise `version` and update instead.
 
-After publishing, people can add this repository's URL in the app store.
+## Licence
+
+[MIT](LICENSE). ffmpeg is a separate program with its own licence (GPL as packaged by Alpine).
 
 ## Docs
 

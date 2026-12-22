@@ -20,4 +20,4 @@ Go service that turns short clips into endless HLS and casts them. Read `docs/AR
 
 ## Not yet verified
 
-Nothing has been cast to a real TV, and the container has not been built. Don't describe either as working until it has been tried.
+It runs as a Home Assistant app on an Odroid N2+ and casts to a Chromecast. Runs of many hours, Apple TV and the `amd64` container are untried. Don't describe them as working until they have been tried.

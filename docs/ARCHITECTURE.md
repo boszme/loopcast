@@ -22,7 +22,7 @@ flowchart LR
 | Package | Job |
 |---|---|
 | `internal/ingest` | Packages an upload into `init.mp4` and `seg-N.m4s` |
-| `internal/library` | One folder per loop, plus `loop.json` |
+| `internal/library` | One folder per loop, plus `loop.json`. In Home Assistant: `/media/loopcast` |
 | `internal/hls` | Live playlist from the clock; shifts segment timestamps |
 | `internal/target` | `Backend` interface and the Home Assistant implementation |
 | `internal/supervisor` | Finds the LAN address of the media server |
@@ -66,4 +66,6 @@ As a Home Assistant app, Loopcast asks the Supervisor which address the TVs can 
 - An automated test covers 44.1 kHz audio, B-frames and clips with hidden frames.
 - ffmpeg as a live client, across loop points.
 
-Not tested: real Chromecasts, real Apple TVs, the container build, and running as a Home Assistant app.
+- As a Home Assistant app on an Odroid N2+ (`aarch64`), casting to a Chromecast.
+
+Not tested: runs of many hours on a TV, real Apple TVs, and the container on `amd64`.
