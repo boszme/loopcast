@@ -25,6 +25,7 @@ flowchart LR
 | `internal/library` | One folder per loop, plus `loop.json` |
 | `internal/hls` | Live playlist from the clock; shifts segment timestamps |
 | `internal/target` | `Backend` interface and the Home Assistant implementation |
+| `internal/supervisor` | Finds the LAN address of the media server |
 | `internal/web` | Media server (8098) and admin UI (8099) |
 
 ## How the endless stream works
@@ -55,9 +56,9 @@ Clips longer than 10 minutes have their audio trimmed or padded by up to 11 ms i
 | 8098 | TVs | Read-only, no login, CORS open (the Cast receiver is a web page) |
 | 8099 | You | As a Home Assistant app: only the ingress proxy, which has already signed you in. Standalone: no login, so bind it to localhost or put a proxy in front |
 
-`media_url` must be set by the user. From inside a container the app can't reliably tell which address the TVs can reach.
+As a Home Assistant app, Loopcast asks the Supervisor which address the TVs can reach: the primary interface's IPv4 address from `/network/info`, and the published port from `/addons/self/info`. The answer is cached for a minute. Standalone, set `LOOPCAST_MEDIA_URL`, because a plain container can't tell.
 
-`homeassistant_api` makes the app act as a Home Assistant administrator. Loopcast uses it for three things: listing players, starting and stopping.
+`homeassistant_api` makes the app act as a Home Assistant administrator. Loopcast uses it for three things: listing players, starting and stopping. `hassio_api` has the default role, which can only read `/info` endpoints.
 
 ## What has been tested
 

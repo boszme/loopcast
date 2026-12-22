@@ -2,15 +2,14 @@
 package main
 
 import (
-	"encoding/json"
-	"errors"
-	"io/fs"
+	"context"
 	"log/slog"
 	"net/http"
 	"os"
 	"time"
 
 	"loopcast/internal/library"
+	"loopcast/internal/supervisor"
 	"loopcast/internal/target"
 	"loopcast/internal/web"
 )
@@ -23,28 +22,22 @@ func env(key, def string) string {
 }
 
 func run() error {
-	// The Supervisor writes the app's options here; plain Docker uses the environment.
-	var opt struct {
-		MediaURL string `json:"media_url"`
-	}
-	b, err := os.ReadFile("/data/options.json")
-	if err == nil {
-		err = json.Unmarshal(b, &opt)
-	}
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
-	}
 	lib, err := library.Open(env("LOOPCAST_DATA", "/data/loops"))
 	if err != nil {
 		return err
 	}
-	s := &web.Server{Lib: lib, MediaURL: env("LOOPCAST_MEDIA_URL", opt.MediaURL), MaxUpload: 4 << 30}
+	s := &web.Server{Lib: lib, MaxUpload: 4 << 30}
 
 	if tok := os.Getenv("SUPERVISOR_TOKEN"); tok != "" {
 		s.Backend = target.NewHomeAssistant("http://supervisor/core", tok)
 		s.AllowFrom = "172.30.32.2" // the ingress proxy
+		s.MediaURL = supervisor.New("http://supervisor", tok).MediaURL
 	} else if url := os.Getenv("HA_URL"); url != "" {
 		s.Backend = target.NewHomeAssistant(url, os.Getenv("HA_TOKEN"))
+	}
+
+	if url := os.Getenv("LOOPCAST_MEDIA_URL"); url != "" {
+		s.MediaURL = func(context.Context) (string, error) { return url, nil }
 	}
 
 	errc := make(chan error, 2)

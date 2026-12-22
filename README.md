@@ -26,7 +26,7 @@ Needs Home Assistant OS, on `aarch64` or `amd64`. HACS does not install apps.
 2. Copy the `loopcast/` folder into the `local_apps` share (`addons` on older versions), so that `local_apps/loopcast/config.yaml` exists.
 3. Open Settings → Apps → App store, then the ⋮ menu → **Check for updates**. Loopcast appears under **Local apps**.
 4. Install it. Home Assistant builds the image on the device, so the first install takes several minutes.
-5. Follow [the app's own instructions](loopcast/DOCS.md) to configure it.
+5. Start it and open its web UI. There is nothing to configure; see [the app's own instructions](loopcast/DOCS.md).
 
 To test a change, copy the folder again and choose **Rebuild** on the app's page. If `config.yaml` changed, raise `version` and update instead.
 

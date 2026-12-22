@@ -1,12 +1,13 @@
 # Loopcast
 
-1. In the **Configuration** tab, set **media_url** (under the optional settings) to the address of your Home Assistant machine, such as `http://192.168.1.50:8098`.
-   TVs download the video from there, so don't enter the TV's own address. You choose the TV later, on the Loopcast page.
-   Use an IP address. Names ending in `.local` do not work on Chromecast.
-2. Start the app and open its web UI.
-3. Upload a clip, wait while it is prepared, then choose a TV and press **Play**.
+1. Start the app and open its web UI.
+2. Upload a clip and wait while it is prepared.
+3. Choose a TV and press **Play**.
+
+There is nothing to configure. TVs must already be set up in Home Assistant, for example with the Google Cast integration.
 
 The clip should already loop cleanly. Loopcast removes the player's restart gap; it does not hide a visible jump in the clip itself.
 
-**Permissions:** Loopcast uses the Home Assistant API to list your TVs and start playback.
+**Permissions:** Loopcast uses the Home Assistant API to list your TVs and start playback,
+and the Supervisor API to find this machine's network address, which the TVs download the video from.
 Port 8098 serves your clips to your local network without a password.

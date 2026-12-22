@@ -7,6 +7,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net"
@@ -29,9 +30,9 @@ var index []byte
 
 type Server struct {
 	Lib       *library.Library
-	Backend   target.Backend // nil: no casting, stream URLs only
-	MediaURL  string         // base URL the TVs can reach
-	AllowFrom string         // if set, the only remote IP allowed to use the UI
+	Backend   target.Backend                        // nil: no casting, stream URLs only
+	MediaURL  func(context.Context) (string, error) // base URL the TVs can reach
+	AllowFrom string                                // if set, the only remote IP allowed to use the UI
 	MaxUpload int64
 
 	mu     sync.Mutex
@@ -161,14 +162,19 @@ func (s *Server) Admin() http.Handler {
 	})
 }
 
-// streamURL is empty until the media address is set. A URL without a host would
-// lead to Home Assistant's own 404 page.
-func (s *Server) streamURL(id string) string {
-	if s.MediaURL == "" {
-		return ""
+// mediaURL is the base URL TVs can reach, without a trailing slash.
+func (s *Server) mediaURL(ctx context.Context) (string, error) {
+	if s.MediaURL == nil {
+		return "", errors.New("set LOOPCAST_MEDIA_URL to this machine's LAN address, such as http://192.168.1.50:8098")
 	}
-	return strings.TrimRight(s.MediaURL, "/") + "/hls/" + id + "/live.m3u8"
+	url, err := s.MediaURL(ctx)
+	if err != nil {
+		return "", fmt.Errorf("can't tell TVs where to find the video: %w", err)
+	}
+	return strings.TrimRight(url, "/"), nil
 }
+
+func streamURL(media, id string) string { return media + "/hls/" + id + "/live.m3u8" }
 
 func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 	type item struct {
@@ -182,9 +188,14 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 		fail(w, err)
 		return
 	}
+	media, mediaErr := s.mediaURL(r.Context())
 	items := []item{}
 	for _, l := range loops {
-		items = append(items, item{l.ID, l.Name, float64(l.LoopTicks) / hls.SampleRate, s.streamURL(l.ID)})
+		url := "" // without a host, it would lead to Home Assistant's own 404 page
+		if mediaErr == nil {
+			url = streamURL(media, l.ID)
+		}
+		items = append(items, item{l.ID, l.Name, float64(l.LoopTicks) / hls.SampleRate, url})
 	}
 	devices, warn := []target.Device{}, ""
 	if s.Backend == nil {
@@ -192,8 +203,8 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 	} else if devices, err = s.Backend.Devices(r.Context()); err != nil {
 		warn, devices = err.Error(), []target.Device{}
 	}
-	if s.MediaURL == "" {
-		warn = strings.TrimSpace("In the configuration, set media_url to this machine's own address (not the TV's), such as http://192.168.1.50:8098, then restart Loopcast. TVs download the video from there. " + warn)
+	if mediaErr != nil {
+		warn = strings.TrimSpace(mediaErr.Error() + ". " + warn)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -223,11 +234,12 @@ func (s *Server) play(w http.ResponseWriter, r *http.Request) {
 			err = s.Backend.Stop(r.Context(), d)
 		} else {
 			var loop *hls.Loop
-			if loop, err = s.Lib.Get(q.Loop); err == nil && s.MediaURL == "" {
-				err = errors.New("set media_url first, so the TV knows where to find the stream")
+			var media string
+			if loop, err = s.Lib.Get(q.Loop); err == nil {
+				media, err = s.mediaURL(r.Context())
 			}
 			if err == nil {
-				err = s.Backend.Play(r.Context(), d, s.streamURL(loop.ID), loop.Name)
+				err = s.Backend.Play(r.Context(), d, streamURL(media, loop.ID), loop.Name)
 			}
 		}
 		if err != nil {

@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -99,17 +100,21 @@ func TestMissingMediaURL(t *testing.T) {
 		t.Fatal(err)
 	}
 	for media, want := range map[string]string{"": "", "http://10.0.0.2:8098/": "http://10.0.0.2:8098/hls/abcdefgh/live.m3u8"} {
+		s := &Server{Lib: lib}
+		if media != "" {
+			s.MediaURL = func(context.Context) (string, error) { return media, nil }
+		}
 		w := httptest.NewRecorder()
-		(&Server{Lib: lib, MediaURL: media}).Admin().ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/state", nil))
-		var s struct {
+		s.Admin().ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/state", nil))
+		var got struct {
 			Loops   []struct{ URL string }
 			Warning string
 		}
-		if err := json.Unmarshal(w.Body.Bytes(), &s); err != nil {
+		if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
 			t.Fatal(err)
 		}
-		if len(s.Loops) != 1 || s.Loops[0].URL != want || strings.Contains(s.Warning, "media_url") != (media == "") {
-			t.Errorf("media URL %q gave %+v", media, s)
+		if len(got.Loops) != 1 || got.Loops[0].URL != want || strings.Contains(got.Warning, "LOOPCAST_MEDIA_URL") != (media == "") {
+			t.Errorf("media URL %q gave %+v", media, got)
 		}
 	}
 }

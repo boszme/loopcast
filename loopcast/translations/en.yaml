@@ -1,7 +1,0 @@
-configuration:
-  media_url:
-    name: Address of this Home Assistant machine
-    description: >-
-      Your Chromecast downloads the video from here. Enter this machine's own IP
-      address with port 8098, such as http://192.168.1.50:8098. Do not enter the
-      Chromecast's address, and do not use a .local name.

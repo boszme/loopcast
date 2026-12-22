@@ -1,5 +1,5 @@
 name: Loopcast
-version: "0.1.0"
+version: "0.2.0"
 slug: loopcast
 description: Play short video clips as endless, gapless loops on your TVs
 arch:
@@ -9,6 +9,7 @@ arch:
 # Set it once CI publishes images:
 # image: ghcr.io/OWNER/loopcast
 homeassistant_api: true # casting goes through Home Assistant's own integrations
+hassio_api: true # read-only (default role): finds this machine's address, for the TVs
 ingress: true
 ingress_port: 8099
 ingress_stream: true # otherwise the Supervisor rejects uploads over 16 MB
@@ -19,7 +20,3 @@ ports:
 ports_description:
   8098/tcp: Video streams (TVs fetch from here)
 watchdog: http://[HOST]:[PORT:8098]/healthz
-# No default for media_url: an empty string fails the "url" check and blocks the start.
-options: {}
-schema:
-  media_url: url?
