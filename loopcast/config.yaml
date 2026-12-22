@@ -11,6 +11,7 @@ arch:
 homeassistant_api: true # casting goes through Home Assistant's own integrations
 ingress: true
 ingress_port: 8099
+ingress_stream: true # otherwise the Supervisor rejects uploads over 16 MB
 panel_icon: mdi:fireplace
 panel_title: Loopcast
 ports:
@@ -18,7 +19,7 @@ ports:
 ports_description:
   8098/tcp: Video streams (TVs fetch from here)
 watchdog: http://[HOST]:[PORT:8098]/healthz
-options:
-  media_url: ""
+# No default for media_url: an empty string fails the "url" check and blocks the start.
+options: {}
 schema:
   media_url: url?

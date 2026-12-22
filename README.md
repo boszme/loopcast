@@ -20,7 +20,17 @@ Add `HA_URL` and `HA_TOKEN` to cast through an existing Home Assistant.
 
 ## Install in Home Assistant
 
-For development, copy the `loopcast/` folder into Home Assistant's local apps folder. After publishing, add this repository's URL in the app store. HACS does not install apps.
+Needs Home Assistant OS, on `aarch64` or `amd64`. HACS does not install apps.
+
+1. Install and start the **Samba share** app, then connect to it (macOS: Finder, Cmd+K, `smb://homeassistant.local`).
+2. Copy the `loopcast/` folder into the `local_apps` share (`addons` on older versions), so that `local_apps/loopcast/config.yaml` exists.
+3. Open Settings → Apps → App store, then the ⋮ menu → **Check for updates**. Loopcast appears under **Local apps**.
+4. Install it. Home Assistant builds the image on the device, so the first install takes several minutes.
+5. Follow [the app's own instructions](loopcast/DOCS.md) to configure it.
+
+To test a change, copy the folder again and choose **Rebuild** on the app's page. If `config.yaml` changed, raise `version` and update instead.
+
+After publishing, people can add this repository's URL in the app store.
 
 ## Docs
 
