@@ -6,6 +6,7 @@
 
 - Clips are stored in the `media` share, under `loopcast`, instead of the app's private data. They no longer add to every backup of the app. **Clips from earlier versions are not moved:** delete them on the Loopcast page before updating, then upload them again.
 - Built with Go 1.27, because 1.25 no longer gets security fixes.
+- Based on Alpine 3.25 with ffmpeg 9.1, including the latest security fixes.
 
 ### Fixed
 

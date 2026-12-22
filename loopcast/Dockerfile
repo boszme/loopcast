@@ -5,8 +5,9 @@ COPY cmd ./cmd
 COPY internal ./internal
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /loopcast ./cmd/loopcast
 
-FROM alpine:3.22
-RUN apk add --no-cache ffmpeg
+FROM alpine:3.25
+# The upgrade picks up security fixes that are newer than the base image.
+RUN apk upgrade --no-cache && apk add --no-cache ffmpeg
 COPY --from=build /loopcast /usr/local/bin/loopcast
 EXPOSE 8098 8099
 VOLUME /data
