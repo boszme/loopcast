@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 - 2026-12-22
+
+### Added
+
+- An AppArmor profile, so Loopcast can only use its own folder in the media share.
+- An icon and a logo.
+
 ## 0.3.0 - 2026-12-22
 
 ### Changed

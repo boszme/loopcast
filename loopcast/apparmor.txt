@@ -1,0 +1,43 @@
+#include <tunables/global>
+
+# Loopcast needs little: its own three programs, the network, and one folder in
+# the media share. There is no shell and no access to other clips in /media.
+profile loopcast flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+  #include <abstractions/nameservice>
+
+  network inet stream,
+  network inet6 stream,
+
+  # Starting, stopping and restarting the container
+  signal,
+  # The media share can be a mounted network drive with another owner
+  capability dac_override,
+  capability fowner,
+
+  # Docker's init, Loopcast, and the only programs it runs
+  /sbin/docker-init mrix,
+  /usr/local/bin/loopcast mrix,
+  /usr/bin/ffmpeg mrix,
+  /usr/bin/ffprobe mrix,
+  /lib/** mr,
+  /usr/lib/** mr,
+  /etc/** r,
+  /usr/share/** r,
+
+  # CPU and memory limits, read by Go and ffmpeg
+  @{PROC}/@{pid}/** r,
+  @{PROC}/cpuinfo r,
+  @{PROC}/meminfo r,
+  @{PROC}/sys/** r,
+  /sys/devices/system/cpu/** r,
+  /sys/fs/cgroup/** r,
+  /sys/kernel/mm/transparent_hugepage/** r,
+
+  # Clips
+  /media/ r,
+  /media/loopcast/ rw,
+  /media/loopcast/** rwk,
+  /data/ r,
+  /data/** rwk,
+}
