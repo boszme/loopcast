@@ -1,8 +1,8 @@
 # Roadmap
 
-1. **Publish.** CI for tests and a multi-architecture image on GHCR, then set `image` in `config.yaml`.
+1. **Publish.** Make the first release, then set `image` in `config.yaml`.
 2. **Long run.** Cast a loop overnight and check that it is still playing smoothly.
-3. **AppArmor profile.** Limits what the app can access, and raises its security rating from 7 to 8.
+3. **AppArmor profile.** Confirm on a real Home Assistant that nothing Loopcast needs is blocked.
 4. **Apple TV.** Try pyatv's open fix against a real Apple TV, then choose between waiting and the sidecar.
 5. **Everyday use.** Resume after a TV or Home Assistant restart, import clips already in `/media`, thumbnails.
 6. **Optional: native Chromecast sender**, for use without Home Assistant.
