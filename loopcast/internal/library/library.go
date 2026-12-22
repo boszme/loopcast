@@ -15,11 +15,23 @@ import (
 
 type Library struct{ dir string }
 
+const workPrefix = ".work-"
+
 var idRE = regexp.MustCompile(`^[a-z0-9]{8,32}$`)
 
 var ErrNotFound = errors.New("loop not found")
 
-func Open(dir string) (*Library, error) { return &Library{dir}, os.MkdirAll(dir, 0o755) }
+// Open also clears uploads that a crash or restart cut short.
+func Open(dir string) (*Library, error) {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return nil, err
+	}
+	stale, err := filepath.Glob(filepath.Join(dir, workPrefix+"*"))
+	for _, d := range stale {
+		err = errors.Join(err, os.RemoveAll(d))
+	}
+	return &Library{dir}, err
+}
 
 // Path returns the directory of a loop, refusing anything but a plain ID.
 func (l *Library) Path(id string) (string, error) {
@@ -88,4 +100,4 @@ func (l *Library) Delete(id string) error {
 }
 
 // WorkDir makes a temporary directory on the same filesystem as the library.
-func (l *Library) WorkDir() (string, error) { return os.MkdirTemp(l.dir, ".work-") }
+func (l *Library) WorkDir() (string, error) { return os.MkdirTemp(l.dir, workPrefix) }

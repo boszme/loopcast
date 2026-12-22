@@ -2,6 +2,7 @@
 package web
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	_ "embed"
@@ -110,12 +111,12 @@ func (s *Server) segment(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "video/iso.segment")
 	w.Header().Set("Cache-Control", "max-age=300")
-	http.ServeContent(w, r, "", time.Time{}, strings.NewReader(string(seg)))
+	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(seg))
 }
 
 func fail(w http.ResponseWriter, err error) {
 	slog.Error("request failed", "err", err)
-	http.Error(w, err.Error(), http.StatusInternalServerError)
+	http.Error(w, "something went wrong; see the log", http.StatusInternalServerError) // no paths to the LAN
 }
 
 func reply(w http.ResponseWriter, v any) {
