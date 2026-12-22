@@ -1,0 +1,23 @@
+# Loopcast
+
+Go service that turns short clips into endless HLS and casts them. Read `docs/ARCHITECTURE.md` before changing `internal/hls` or `internal/ingest`.
+
+## Commands (run in `loopcast/`)
+
+- Test: `go test ./...` (ingest tests need ffmpeg 6+ and are skipped without it)
+- Check: `go vet ./... && gofmt -l .`
+- Run: `LOOPCAST_DATA=./data LOOPCAST_MEDIA_URL=http://<LAN-IP>:8098 go run ./cmd/loopcast`
+
+## Rules
+
+- Playback never encodes. All ffmpeg work happens once, in `internal/ingest`.
+- `Playlist` and `Retime` must stay pure functions of the loop and the clock or sequence number. Restarts must not disturb a playing TV.
+- `Epoch`, `LoopTicks` and `Segments` never change once a loop is published. To repackage, create a new ID.
+- Every loop lasts a whole number of AAC frames. Audio and video must have the same length, or they drift apart.
+- The media port (8098) is open to the LAN: read-only, no secrets. Changes go through the admin port (8099).
+- UI URLs stay relative, because Home Assistant ingress serves the page under a changing path.
+- Standard library first. Record a new dependency in `docs/DEPENDENCIES.md` with the reason.
+
+## Not yet verified
+
+Nothing has been cast to a real TV, and the container has not been built. Don't describe either as working until it has been tried.

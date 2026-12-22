@@ -1,0 +1,16 @@
+# Standalone use, without the Home Assistant Supervisor.
+services:
+  loopcast:
+    build: ./loopcast
+    restart: unless-stopped
+    environment:
+      LOOPCAST_MEDIA_URL: http://192.168.1.50:8098 # this machine's LAN address
+      HA_URL: http://192.168.1.50:8123
+      HA_TOKEN: ${HA_TOKEN:?create a long-lived access token in Home Assistant}
+    ports:
+      - "8098:8098"
+      - "127.0.0.1:8099:8099" # the UI has no login of its own; keep it off the LAN
+    volumes:
+      - loops:/data
+volumes:
+  loops:

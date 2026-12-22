@@ -1,0 +1,68 @@
+# Architecture
+
+## The problem
+
+Telling a TV to replay a file leaves a gap of seconds at each loop, while the receiver reloads and buffers. Loopcast avoids replaying: the TV sees one live stream that never ends.
+
+## Overview
+
+```mermaid
+flowchart LR
+  UI[Web UI] -->|upload| I[ingest: ffmpeg, once per clip]
+  I --> L[(loops on disk)]
+  L --> H[hls: playlist + retiming]
+  UI -->|play / stop| T[target backend]
+  T -->|play_media with stream URL| HA[Home Assistant]
+  HA --> CC[Chromecast]
+  HA --> ATV[Apple TV]
+  CC -->|fetches HLS| H
+  ATV -->|fetches HLS| H
+```
+
+| Package | Job |
+|---|---|
+| `internal/ingest` | Packages an upload into `init.mp4` and `seg-N.m4s` |
+| `internal/library` | One folder per loop, plus `loop.json` |
+| `internal/hls` | Live playlist from the clock; shifts segment timestamps |
+| `internal/target` | `Backend` interface and the Home Assistant implementation |
+| `internal/web` | Media server (8098) and admin UI (8099) |
+
+## How the endless stream works
+
+Segments are numbered globally. For a loop with `S` segments, segment `q` is file `q mod S` in pass `q / S`.
+
+When a TV asks for it, the server reads the file and adds `pass × loop length` to the start time in each `tfdt` box (and `sidx`). Only a few bytes change. The player sees timestamps that always increase, so there is no `EXT-X-DISCONTINUITY`, no decoder reset and no encoding.
+
+The playlist is computed from `now - epoch`. The epoch is saved with the loop, so the server holds no playback state and can restart in mid-stream. It lists 30 s behind and 30 s ahead of now. A normal live stream can't publish the future; this one can, which gives the TV more to buffer.
+
+## Making the loop length exact
+
+Audio comes in frames of 1024 samples (21.3 ms) and rarely fits the video length. Even a 10 ms mismatch becomes half a second within an hour. So ingest:
+
+1. Measures the video from its frames, not from the container's duration.
+2. Rounds the length to a whole number of audio frames.
+3. Stretches video timestamps and audio to that length, by at most 11 ms over the whole clip.
+4. Encodes the audio three times in a row and keeps the middle pass. Its first frame then follows the loop's own tail, so there is no encoder warm-up at the seam.
+
+Video is copied untouched when it is H.264, starts on a keyframe, has a keyframe at least every 10 s, and has no frames hidden by an edit list. Otherwise it is re-encoded once.
+
+Clips longer than 10 minutes have their audio trimmed or padded by up to 11 ms instead of resampled, to limit memory use.
+
+## Network and security
+
+| Port | Who | Access |
+|---|---|---|
+| 8098 | TVs | Read-only, no login, CORS open (the Cast receiver is a web page) |
+| 8099 | You | As a Home Assistant app: only the ingress proxy, which has already signed you in. Standalone: no login, so bind it to localhost or put a proxy in front |
+
+`media_url` must be set by the user. From inside a container the app can't reliably tell which address the TVs can reach.
+
+`homeassistant_api` makes the app act as a Home Assistant administrator. Loopcast uses it for three things: listing players, starting and stopping.
+
+## What has been tested
+
+- Three passes, about 80 days after the epoch: right frame count, even frame spacing, continuous audio.
+- An automated test covers 44.1 kHz audio, B-frames and clips with hidden frames.
+- ffmpeg as a live client, across loop points.
+
+Not tested: real Chromecasts, real Apple TVs, the container build, and running as a Home Assistant app.

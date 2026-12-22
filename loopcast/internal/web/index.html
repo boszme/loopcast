@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loopcast</title>
+<style>
+:root{color-scheme:light dark;font:16px/1.5 system-ui,sans-serif}
+body{max-width:44rem;margin:2rem auto;padding:0 1rem}
+h1{font-size:1.5rem}h2{font-size:1.1rem;margin-top:2rem}
+li{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;padding:.75rem 0;border-top:1px solid #8885}
+ul{list-style:none;padding:0;margin:0}li span{flex:1 1 12rem}
+button,select,input{font:inherit;padding:.4rem .8rem;max-width:100%}small{opacity:.75}
+#msg{min-height:1.5rem}
+</style>
+<h1>Loopcast</h1>
+<p><label>Play on <select id="dev"></select></label> <button id="stop">Stop</button></p>
+<p id="msg" role="status"></p>
+<ul id="loops"></ul>
+<h2>Add a loop</h2>
+<form id="add">
+  <p><input type="file" id="file" accept="video/*" required aria-label="Video file"></p>
+  <button>Upload</button>
+</form>
+<script>
+// All URLs are relative, so this works under Home Assistant's ingress path.
+const $ = id => document.getElementById(id), say = t => $("msg").textContent = t;
+let busy = false;
+async function call(method, url, body) {
+  const r = await fetch(url, {method, body});
+  if (!r.ok) throw new Error((await r.text()).trim() || r.statusText);
+  return r;
+}
+async function act(text, fn) {
+  busy = true; say(text);
+  try { say(await fn() || ""); } catch (e) { say(e.message); }
+  busy = false; refresh(true);
+}
+function button(text, fn) {
+  const b = document.createElement("button");
+  b.textContent = text; b.onclick = fn; return b;
+}
+async function refresh(keep) {
+  if (busy) return;
+  let s;
+  try { s = await (await call("GET", "api/state")).json(); } catch (e) { return say(e.message); }
+  const pick = $("dev").value;
+  $("dev").replaceChildren(...s.devices.map(d => new Option(d.name, d.id)));
+  if (s.devices.some(d => d.id === pick)) $("dev").value = pick;
+  $("stop").disabled = !s.devices.length;
+  $("loops").replaceChildren(...s.loops.map(l => {
+    const li = document.createElement("li"), name = document.createElement("span"), a = document.createElement("a");
+    name.textContent = `${l.name} (${Math.round(l.seconds)} s)`;
+    a.href = l.url; a.textContent = "Stream URL";
+    const play = button("Play", () => act("Starting…", async () => {
+      await call("POST", "api/play", JSON.stringify({device: $("dev").value, loop: l.id}));
+      return `Sent ${l.name} to the TV.`;
+    }));
+    play.disabled = !s.devices.length;
+    li.append(name, play, a, button("Delete", () => confirm(`Delete ${l.name}?`) &&
+      act("Deleting…", async () => { await call("DELETE", "api/loops/" + l.id); })));
+    return li;
+  }));
+  if (s.job) say(`Preparing ${s.job}…`);
+  else if (s.job_error) say(s.job_error);
+  else if (s.warning) say(s.warning);
+  else if (!keep) say(s.loops.length ? "" : "No loops yet. Add one below.");
+}
+$("stop").onclick = () => act("Stopping…", async () => {
+  await call("POST", "api/stop", JSON.stringify({device: $("dev").value})); return "Stopped."; });
+$("add").onsubmit = e => {
+  e.preventDefault();
+  const f = $("file").files[0];
+  act("Uploading…", async () => {
+    await call("POST", "api/loops?name=" + encodeURIComponent(f.name.replace(/\.[^.]+$/, "")), f);
+    e.target.reset();
+  });
+};
+refresh(); setInterval(() => refresh(true), 5000);
+</script>
+</html>
