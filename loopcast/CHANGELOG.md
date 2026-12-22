@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.4.0 - 2026-12-22
+## 0.4.0 - 2026-12-23
+
+### Changed
+
+- Home Assistant downloads a ready-made image instead of building one on your device, so installing is much faster.
 
 ### Added
 
