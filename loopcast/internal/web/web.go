@@ -161,7 +161,12 @@ func (s *Server) Admin() http.Handler {
 	})
 }
 
+// streamURL is empty until the media address is set. A URL without a host would
+// lead to Home Assistant's own 404 page.
 func (s *Server) streamURL(id string) string {
+	if s.MediaURL == "" {
+		return ""
+	}
 	return strings.TrimRight(s.MediaURL, "/") + "/hls/" + id + "/live.m3u8"
 }
 
@@ -186,6 +191,9 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 		warn = "No casting backend is set up. You can still open the stream URLs."
 	} else if devices, err = s.Backend.Devices(r.Context()); err != nil {
 		warn, devices = err.Error(), []target.Device{}
+	}
+	if s.MediaURL == "" {
+		warn = strings.TrimSpace("Set the address for TVs (media_url) in the configuration, such as http://192.168.1.50:8098, then restart Loopcast. Streams can't play without it. " + warn)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()

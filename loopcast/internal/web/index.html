@@ -106,12 +106,12 @@ async function refresh(keep) {
   $("loops").replaceChildren(...s.loops.map(l => {
     const li = document.createElement("li"), name = document.createElement("span"), a = document.createElement("a");
     name.textContent = `${l.name} (${Math.round(l.seconds)} s)`;
-    a.href = l.url; a.textContent = "Stream URL";
+    if (l.url) { a.href = l.url; a.textContent = "Stream URL"; }
     const play = button("Play", () => act("Starting…", async () => {
       await call("POST", "api/play", JSON.stringify({device: $("dev").value, loop: l.id}));
       return `Sent ${l.name} to the TV.`;
     }));
-    play.disabled = !s.devices.length;
+    play.disabled = !s.devices.length || !l.url;
     li.append(name, play, a, button("Delete", () => confirm(`Delete ${l.name}?`) &&
       act("Deleting…", async () => { await call("DELETE", "api/loops/" + l.id); })));
     return li;

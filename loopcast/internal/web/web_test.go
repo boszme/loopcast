@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"loopcast/internal/hls"
 	"loopcast/internal/library"
 )
 
@@ -81,5 +82,34 @@ func TestUploadReportsProgress(t *testing.T) {
 	upload(bad)
 	if _, _, failed := follow(); failed == "" {
 		t.Error("a file that isn't a video reported no error")
+	}
+}
+
+func TestMissingMediaURL(t *testing.T) {
+	dir := t.TempDir()
+	lib, err := library.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	work, err := lib.WorkDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := lib.Add(work, &hls.Loop{ID: "abcdefgh", LoopTicks: 48000, Segments: []float64{1}}); err != nil {
+		t.Fatal(err)
+	}
+	for media, want := range map[string]string{"": "", "http://10.0.0.2:8098/": "http://10.0.0.2:8098/hls/abcdefgh/live.m3u8"} {
+		w := httptest.NewRecorder()
+		(&Server{Lib: lib, MediaURL: media}).Admin().ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/state", nil))
+		var s struct {
+			Loops   []struct{ URL string }
+			Warning string
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &s); err != nil {
+			t.Fatal(err)
+		}
+		if len(s.Loops) != 1 || s.Loops[0].URL != want || strings.Contains(s.Warning, "media_url") != (media == "") {
+			t.Errorf("media URL %q gave %+v", media, s)
+		}
 	}
 }
