@@ -1,7 +1,8 @@
 # Loopcast
 
-1. In the **Configuration** tab, set **media_url** (under the optional settings) to an address your TVs can reach, such as `http://192.168.1.50:8098`.
-   Use the IP address of your Home Assistant machine. Names ending in `.local` do not work on Chromecast.
+1. In the **Configuration** tab, set **media_url** (under the optional settings) to the address of your Home Assistant machine, such as `http://192.168.1.50:8098`.
+   TVs download the video from there, so don't enter the TV's own address. You choose the TV later, on the Loopcast page.
+   Use an IP address. Names ending in `.local` do not work on Chromecast.
 2. Start the app and open its web UI.
 3. Upload a clip, wait while it is prepared, then choose a TV and press **Play**.
 

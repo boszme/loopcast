@@ -193,7 +193,7 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 		warn, devices = err.Error(), []target.Device{}
 	}
 	if s.MediaURL == "" {
-		warn = strings.TrimSpace("Set the address for TVs (media_url) in the configuration, such as http://192.168.1.50:8098, then restart Loopcast. Streams can't play without it. " + warn)
+		warn = strings.TrimSpace("In the configuration, set media_url to this machine's own address (not the TV's), such as http://192.168.1.50:8098, then restart Loopcast. TVs download the video from there. " + warn)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
