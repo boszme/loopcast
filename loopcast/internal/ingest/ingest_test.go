@@ -119,3 +119,44 @@ func TestLoopIsSeamless(t *testing.T) {
 		})
 	}
 }
+
+// A player can join at any segment, so each one must carry its own audio. Joining
+// the segments, as TestLoopIsSeamless does, hides audio stored in the wrong one.
+func TestEverySegmentHasItsAudio(t *testing.T) {
+	if _, err := exec.LookPath("ffmpeg"); err != nil {
+		t.Skip("needs ffmpeg")
+	}
+	ctx, dir := context.Background(), t.TempDir()
+	// Long enough that ffmpeg can't buffer a whole pass while it waits for audio.
+	src := filepath.Join(t.TempDir(), "long.mp4")
+	if err := ffmpeg(ctx, "-f", "lavfi", "-i", "testsrc2=s=320x180:r=30:d=60", "-f", "lavfi", "-i", "sine=440:d=60",
+		"-c:v", "libx264", "-preset", "ultrafast", "-g", "60", "-pix_fmt", "yuv420p", "-c:a", "aac", src); err != nil {
+		t.Fatal(err)
+	}
+	loop, err := Package(ctx, src, dir, "abcdefgh", "long")
+	if err != nil {
+		t.Fatal(err)
+	}
+	init, err := os.ReadFile(filepath.Join(dir, "init.mp4"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	one := filepath.Join(t.TempDir(), "one.mp4")
+	for i, want := range loop.Segments {
+		seg, err := os.ReadFile(filepath.Join(dir, fmt.Sprintf("seg-%d.m4s", i)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(one, append(bytes.Clone(init), seg...), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		b, err := run(ctx, "ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "packet=pts_time", "-of", "csv=p=0", one)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := float64(len(strings.Fields(string(b)))) * aacFrame / hls.SampleRate
+		if math.Abs(got-want) > 0.1 {
+			t.Errorf("segment %d has %.2f s of audio, want %.2f s", i, got, want)
+		}
+	}
+}

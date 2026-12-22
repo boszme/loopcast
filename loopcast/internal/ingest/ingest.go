@@ -124,7 +124,13 @@ func Package(ctx context.Context, src, dir, id, name string) (*hls.Loop, error) 
 		"-c:a", "aac", "-b:a", "160k", audio); err != nil {
 		return nil, err
 	}
-	if err := ffmpeg(ctx, "-i", video, "-i", audio, "-map", "0:v:0", "-map", "1:a:0", "-c", "copy", "-bsf:a", bsf,
+	// Trim in a separate step. Dropping the first pass while segmenting would hold
+	// audio back, and leave the early segments without any.
+	middle := filepath.Join(tmp, "m.mp4")
+	if err := ffmpeg(ctx, "-i", audio, "-c", "copy", "-bsf:a", bsf, middle); err != nil {
+		return nil, err
+	}
+	if err := ffmpeg(ctx, "-i", video, "-i", middle, "-map", "0:v:0", "-map", "1:a:0", "-c", "copy",
 		"-f", "hls", "-hls_segment_type", "fmp4", "-hls_time", "4", "-hls_playlist_type", "vod",
 		"-hls_fmp4_init_filename", "init.mp4", "-hls_segment_filename", filepath.Join(dir, "seg-%d.m4s"),
 		filepath.Join(tmp, "p.m3u8")); err != nil {
