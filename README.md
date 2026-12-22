@@ -22,13 +22,25 @@ Add `HA_URL` and `HA_TOKEN` to cast through an existing Home Assistant.
 
 Needs Home Assistant OS, on `aarch64` or `amd64`. HACS does not install apps.
 
-1. Install and start the **Samba share** app, then connect to it (macOS: Finder, Cmd+K, `smb://homeassistant.local`).
-2. Copy the `loopcast/` folder into the `local_apps` share (`addons` on older versions), so that `local_apps/loopcast/config.yaml` exists.
-3. Open Settings → Apps → App store, then the ⋮ menu → **Check for updates**. Loopcast appears under **Local apps**.
-4. Install it. Home Assistant builds the image on the device, so the first install takes several minutes.
-5. Start it and open its web UI. There is nothing to configure; see [the app's own instructions](loopcast/DOCS.md).
+[![Add this repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fboszme%2Floopcast)
 
-To test a change, copy the folder again and choose **Rebuild** on the app's page. If `config.yaml` changed, raise `version` and update instead.
+Or add `https://github.com/boszme/loopcast` under Settings → Apps → App store → ⋮ → **Repositories**. Then install Loopcast from the store, start it and open its web UI. There is nothing to configure; see [the app's own instructions](loopcast/DOCS.md).
+
+### From a local copy, for development
+
+1. Install and start the **Samba share** app, then connect to it (macOS: Finder, Cmd+K, `smb://homeassistant.local`).
+2. Comment out `image` in `loopcast/config.yaml`, or Home Assistant downloads the published image instead of building your copy.
+3. Copy the `loopcast/` folder into the `local_apps` share (`addons` on older versions), so that `local_apps/loopcast/config.yaml` exists.
+4. Open Settings → Apps → App store, then the ⋮ menu → **Check for updates**. Loopcast appears under **Local apps**.
+5. Install it. Home Assistant builds the image on the device, so the first install takes several minutes.
+6. Start it and open its web UI.
+
+To test a change, copy the folder again and choose **Rebuild** on the app's page. If `config.yaml` or `apparmor.txt` changed, raise `version` and update instead. Don't run it beside the published app: both use port 8098.
+
+## Release
+
+1. Raise `version` in `loopcast/config.yaml`, describe the changes in `loopcast/CHANGELOG.md`, and push to `main`.
+2. Wait for the tests to pass, then publish a GitHub release whose tag is exactly that version, such as `0.4.0`. This builds, signs and publishes the images. Do it right after pushing, because Home Assistant offers the update as soon as `main` has the new version.
 
 ## Licence
 

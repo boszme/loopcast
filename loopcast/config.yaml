@@ -1,14 +1,14 @@
 name: Loopcast
-version: "0.3.0"
+version: "0.4.0"
 slug: loopcast
 url: https://github.com/boszme/loopcast
 description: Play short video clips as endless, gapless loops on your TVs
 arch:
   - aarch64
   - amd64
-# Without "image" the Supervisor builds the Dockerfile on the device.
-# Set it once CI publishes images:
-# image: ghcr.io/boszme/loopcast
+# Published by .github/workflows/release.yaml, tagged with the version above.
+# Comment this out to build a local copy on the device instead.
+image: ghcr.io/boszme/loopcast
 homeassistant_api: true # casting goes through Home Assistant's own integrations
 hassio_api: true # read-only (default role): finds this machine's address, for the TVs
 map:

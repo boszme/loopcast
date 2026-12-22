@@ -67,5 +67,6 @@ As a Home Assistant app, Loopcast asks the Supervisor which address the TVs can 
 - ffmpeg as a live client, across loop points.
 
 - As a Home Assistant app on an Odroid N2+ (`aarch64`), casting to a Chromecast.
+- On GitHub, for every pull request: the `amd64` container under its AppArmor profile, from upload to stream (`.github/smoke.sh`).
 
-Not tested: runs of many hours on a TV, real Apple TVs, and the container on `amd64`.
+Not tested: runs of many hours on a TV, and real Apple TVs.

@@ -1,11 +1,23 @@
 # Changelog
 
+## 0.4.0 - 2026-12-23
+
+### Changed
+
+- Home Assistant downloads a ready-made image instead of building one on your device, so installing is much faster.
+
+### Added
+
+- An AppArmor profile, so Loopcast can only use its own folder in the media share.
+- An icon and a logo.
+
 ## 0.3.0 - 2026-12-22
 
 ### Changed
 
 - Clips are stored in the `media` share, under `loopcast`, instead of the app's private data. They no longer add to every backup of the app. **Clips from earlier versions are not moved:** delete them on the Loopcast page before updating, then upload them again.
 - Built with Go 1.27, because 1.25 no longer gets security fixes.
+- Based on Alpine 3.25 with ffmpeg 9.1, including the latest security fixes.
 
 ### Fixed
 
