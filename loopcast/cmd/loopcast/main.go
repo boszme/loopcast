@@ -29,12 +29,12 @@ func env(key, def string) string {
 
 // resumeWithin reads how long a break may be for a loop to resume by itself.
 // The Supervisor writes the app's settings to a file; plain Docker uses the
-// environment. 0 turns resuming off.
+// environment. 0, the default, means never.
 func resumeWithin(optionsFile string) (time.Duration, error) {
 	opt := struct {
 		Resume  bool `json:"resume"`
 		Minutes int  `json:"resume_minutes"`
-	}{true, 15}
+	}{false, 15}
 	b, err := os.ReadFile(optionsFile)
 	if err == nil {
 		err = json.Unmarshal(b, &opt)
@@ -46,6 +46,7 @@ func resumeWithin(optionsFile string) (time.Duration, error) {
 		if opt.Minutes, err = strconv.Atoi(v); err != nil {
 			return 0, fmt.Errorf("LOOPCAST_RESUME_MINUTES: %w", err)
 		}
+		opt.Resume = true
 	}
 	if !opt.Resume {
 		return 0, nil

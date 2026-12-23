@@ -25,7 +25,7 @@ flowchart LR
 | `internal/library` | The original videos, plus `.streams/<id>/` with the segments and `loop.json` of each loop. In Home Assistant: `/media/loopcast` |
 | `internal/hls` | Live playlist from the clock; shifts segment timestamps |
 | `internal/target` | `Backend` interface and the Home Assistant implementation |
-| `internal/keeper` | Remembers what is playing, and resumes it after a restart |
+| `internal/keeper` | Optional: remembers what is playing, and resumes it after a restart |
 | `internal/supervisor` | Finds the LAN address of the media server |
 | `internal/web` | Media server (8098) and admin UI (8099) |
 

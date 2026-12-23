@@ -13,8 +13,9 @@ func TestResumeWithin(t *testing.T) {
 		want         time.Duration
 		fails        bool
 	}{
-		{"", "", 15 * time.Minute, false}, // no file
-		{"{}", "", 15 * time.Minute, false},
+		{"", "", 0, false}, // no file
+		{"{}", "", 0, false},
+		{`{"resume":true}`, "", 15 * time.Minute, false},
 		{`{"resume":true,"resume_minutes":60}`, "", time.Hour, false},
 		{`{"resume":false,"resume_minutes":60}`, "", 0, false},
 		{"", "30", 30 * time.Minute, false},

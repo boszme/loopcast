@@ -8,7 +8,8 @@ You don't need to configure anything first. TVs must already be set up in Home A
 
 The clip should already loop cleanly. Loopcast removes the player's restart gap; it does not hide a visible jump in the clip itself.
 
-**Resuming:** if a Chromecast or Home Assistant restarts while a loop is playing, Loopcast starts it again within about a minute. It leaves the TV alone if you stopped the loop, if another app is playing, or if the break was longer than 15 minutes. In the **Configuration** tab you can change that time, or turn resuming off. To see what it decided, look in the app's log.
+**Resuming:** Loopcast can start a loop again by itself after a Chromecast or Home Assistant was restarted. This is off by default. To use it, turn on **Resume after a restart** in the **Configuration** tab and restart Loopcast.
+It then resumes within about a minute, but leaves the TV alone if you stopped the loop, if another app is playing, or if the break was longer than 15 minutes, which you can change. To see what it decided, look in the app's log.
 
 **Storage:** the videos you upload are kept in the `loopcast` folder of the `media` share, so they also appear under My media. The files for streaming are in a hidden folder beside them, `.streams`, and take up about as much space again.
 Delete clips on the Loopcast page, which removes both. If you delete only the video in the media folder, the clip can still be played on your TVs.

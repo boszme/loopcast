@@ -27,7 +27,7 @@ ports_description:
   8098/tcp: Video streams (TVs fetch from here)
 watchdog: http://[HOST]:[PORT:8098]/healthz
 options:
-  resume: true
+  resume: false # a TV that starts by itself should be the owner's choice
   resume_minutes: 15
 schema:
   resume: bool
