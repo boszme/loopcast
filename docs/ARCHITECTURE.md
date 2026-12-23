@@ -25,6 +25,7 @@ flowchart LR
 | `internal/library` | The original videos, plus `.streams/<id>/` with the segments and `loop.json` of each loop. In Home Assistant: `/media/loopcast` |
 | `internal/hls` | Live playlist from the clock; shifts segment timestamps |
 | `internal/target` | `Backend` interface and the Home Assistant implementation |
+| `internal/keeper` | Remembers what is playing, and resumes it after a restart |
 | `internal/supervisor` | Finds the LAN address of the media server |
 | `internal/web` | Media server (8098) and admin UI (8099) |
 
@@ -58,7 +59,7 @@ Clips longer than 10 minutes have their audio trimmed or padded by up to 11 ms i
 
 As a Home Assistant app, Loopcast asks the Supervisor which address the TVs can reach: the primary interface's IPv4 address from `/network/info`, and the published port from `/addons/self/info`. The answer is cached for a minute. Standalone, set `LOOPCAST_MEDIA_URL`, because a plain container can't tell.
 
-`homeassistant_api` makes the app act as a Home Assistant administrator. Loopcast uses it for three things: listing players, starting and stopping. `hassio_api` has the default role, which can only read `/info` endpoints.
+`homeassistant_api` makes the app act as a Home Assistant administrator. Loopcast uses it for three things: listing players and what they are doing, starting and stopping. `hassio_api` has the default role, which can only read `/info` endpoints.
 
 ## What has been tested
 

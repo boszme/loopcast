@@ -8,6 +8,7 @@ import (
 	"os"
 	"time"
 
+	"loopcast/internal/keeper"
 	"loopcast/internal/library"
 	"loopcast/internal/supervisor"
 	"loopcast/internal/target"
@@ -38,6 +39,13 @@ func run() error {
 
 	if url := os.Getenv("LOOPCAST_MEDIA_URL"); url != "" {
 		s.MediaURL = func(context.Context) (string, error) { return url, nil }
+	}
+
+	if s.Backend != nil {
+		if s.Keeper, err = keeper.Open(lib.StateFile(), s.Backend, s.Stream); err != nil {
+			return err
+		}
+		go s.Keeper.Run(context.Background())
 	}
 
 	errc := make(chan error, 2)

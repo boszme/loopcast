@@ -2,7 +2,7 @@
 
 1. **Long run.** Cast a loop overnight and check that it is still playing smoothly.
 2. **Apple TV.** Try pyatv's open fix against a real Apple TV, then choose between waiting and the sidecar.
-3. **Everyday use.** Resume after a TV or Home Assistant restart, import clips already in `/media`, thumbnails.
+3. **Everyday use.** Import clips already in `/media`, thumbnails.
 4. **Optional: native Chromecast sender**, for use without Home Assistant.
 
 ## Open questions

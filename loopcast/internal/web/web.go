@@ -23,6 +23,7 @@ import (
 
 	"loopcast/internal/hls"
 	"loopcast/internal/ingest"
+	"loopcast/internal/keeper"
 	"loopcast/internal/library"
 	"loopcast/internal/target"
 )
@@ -33,6 +34,7 @@ var index []byte
 type Server struct {
 	Lib       *library.Library
 	Backend   target.Backend                        // nil: no casting, stream URLs only
+	Keeper    *keeper.Keeper                        // set whenever Backend is
 	MediaURL  func(context.Context) (string, error) // base URL the TVs can reach
 	AllowFrom string                                // if set, the only remote IP allowed to use the UI
 	MaxUpload int64
@@ -176,6 +178,19 @@ func (s *Server) mediaURL(ctx context.Context) (string, error) {
 	return strings.TrimRight(url, "/"), nil
 }
 
+// Stream returns what a TV needs to play a loop.
+func (s *Server) Stream(ctx context.Context, id string) (url, title string, err error) {
+	loop, err := s.Lib.Get(id)
+	if err != nil {
+		return "", "", err
+	}
+	media, err := s.mediaURL(ctx)
+	if err != nil {
+		return "", "", err
+	}
+	return streamURL(media, id), loop.Name, nil
+}
+
 func streamURL(media, id string) string { return media + "/hls/" + id + "/live.m3u8" }
 
 func (s *Server) state(w http.ResponseWriter, r *http.Request) {
@@ -234,16 +249,9 @@ func (s *Server) play(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		if strings.HasSuffix(r.URL.Path, "/stop") {
-			err = s.Backend.Stop(r.Context(), d)
+			err = s.Keeper.Stop(r.Context(), d)
 		} else {
-			var loop *hls.Loop
-			var media string
-			if loop, err = s.Lib.Get(q.Loop); err == nil {
-				media, err = s.mediaURL(r.Context())
-			}
-			if err == nil {
-				err = s.Backend.Play(r.Context(), d, streamURL(media, loop.ID), loop.Name)
-			}
+			err = s.Keeper.Play(r.Context(), d, q.Loop)
 		}
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadGateway)

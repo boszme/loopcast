@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 - 2026-12-23
+
+### Added
+
+- A loop starts again by itself after the Chromecast or Home Assistant was restarted, for example by an update or a power cut. It does not if someone stopped it, if another app is playing, or if the break was longer than 15 minutes.
+
 ## 0.5.0 - 2026-12-23
 
 ### Added

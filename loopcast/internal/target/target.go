@@ -16,6 +16,11 @@ type Device struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
 	Kind string `json:"kind"` // "chromecast" or "appletv"
+
+	// What Home Assistant says it is doing
+	State   string `json:"state"`
+	App     string `json:"app"`
+	Content string `json:"content"`
 }
 
 // Backend is the seam between streaming and casting. Home Assistant is the first
@@ -65,7 +70,8 @@ func (h *HomeAssistant) post(ctx context.Context, path string, body any) ([]byte
 const devicesTemplate = `{% set ns = namespace(d=[]) %}` +
 	`{% for i, k in [('cast', 'chromecast'), ('apple_tv', 'appletv')] %}` +
 	`{% for e in integration_entities(i) if e.startswith('media_player.') %}` +
-	`{% set ns.d = ns.d + [{'id': e, 'name': state_attr(e, 'friendly_name') or e, 'kind': k}] %}` +
+	`{% set ns.d = ns.d + [{'id': e, 'name': state_attr(e, 'friendly_name') or e, 'kind': k, 'state': states(e), ` +
+	`'app': (state_attr(e, 'app_id') or '') | string, 'content': (state_attr(e, 'media_content_id') or '') | string}] %}` +
 	`{% endfor %}{% endfor %}{{ ns.d | to_json }}`
 
 func (h *HomeAssistant) Devices(ctx context.Context) ([]Device, error) {

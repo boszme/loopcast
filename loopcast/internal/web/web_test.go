@@ -13,7 +13,9 @@ import (
 	"time"
 
 	"loopcast/internal/hls"
+	"loopcast/internal/keeper"
 	"loopcast/internal/library"
+	"loopcast/internal/target"
 )
 
 // Uploads a clip that must be re-encoded and follows the job as the page does.
@@ -116,5 +118,59 @@ func TestMissingMediaURL(t *testing.T) {
 		if len(got.Loops) != 1 || got.Loops[0].URL != want || strings.Contains(got.Warning, "LOOPCAST_MEDIA_URL") != (media == "") {
 			t.Errorf("media URL %q gave %+v", media, got)
 		}
+	}
+}
+
+type fakeTV struct{ calls []string }
+
+func (f *fakeTV) Devices(context.Context) ([]target.Device, error) {
+	return []target.Device{{ID: "media_player.tv", Kind: "chromecast"}}, nil
+}
+
+func (f *fakeTV) Play(_ context.Context, d target.Device, url, title string) error {
+	f.calls = append(f.calls, "play "+d.ID+" "+url+" "+title)
+	return nil
+}
+
+func (f *fakeTV) Stop(_ context.Context, d target.Device) error {
+	f.calls = append(f.calls, "stop "+d.ID)
+	return nil
+}
+
+func TestPlayAndStop(t *testing.T) {
+	lib, err := library.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	work, err := lib.WorkDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := lib.Add(work, &hls.Loop{ID: "abcdefgh", Name: "Fire", LoopTicks: 48000, Segments: []float64{1}}, "", ""); err != nil {
+		t.Fatal(err)
+	}
+	tv := &fakeTV{}
+	s := &Server{Lib: lib, Backend: tv, MediaURL: func(context.Context) (string, error) { return "http://10.0.0.2:8098", nil }}
+	if s.Keeper, err = keeper.Open(lib.StateFile(), tv, s.Stream); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		path, body string
+		code       int
+	}{
+		{"/api/play", `{"device":"media_player.tv","loop":"abcdefgh"}`, http.StatusNoContent},
+		{"/api/play", `{"device":"media_player.tv","loop":"nosuchloop"}`, http.StatusBadGateway},
+		{"/api/play", `{"device":"media_player.other","loop":"abcdefgh"}`, http.StatusNotFound},
+		{"/api/stop", `{"device":"media_player.tv"}`, http.StatusNoContent},
+	} {
+		w := httptest.NewRecorder()
+		s.Admin().ServeHTTP(w, httptest.NewRequest(http.MethodPost, c.path, strings.NewReader(c.body)))
+		if w.Code != c.code {
+			t.Errorf("%s %s: %d %s, want %d", c.path, c.body, w.Code, w.Body, c.code)
+		}
+	}
+	want := "play media_player.tv http://10.0.0.2:8098/hls/abcdefgh/live.m3u8 Fire|stop media_player.tv"
+	if got := strings.Join(tv.calls, "|"); got != want {
+		t.Errorf("got %s, want %s", got, want)
 	}
 }
