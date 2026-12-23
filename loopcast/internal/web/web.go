@@ -275,7 +275,11 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 			slog.Info("the problem is solved")
 		}
 	}
-	reply(w, map[string]any{"loops": items, "devices": devices, "warning": warn, "job": s.job, "job_error": s.jobErr, "starter": s.Starter})
+	var resume any // stays null when there are no TVs to control
+	if s.Keeper != nil {
+		resume = int(s.Keeper.Within().Minutes())
+	}
+	reply(w, map[string]any{"loops": items, "devices": devices, "warning": warn, "job": s.job, "job_error": s.jobErr, "starter": s.Starter, "resume_minutes": resume})
 }
 
 func (s *Server) play(w http.ResponseWriter, r *http.Request) {

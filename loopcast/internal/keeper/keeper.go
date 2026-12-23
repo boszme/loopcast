@@ -58,6 +58,9 @@ type Keeper struct {
 	playing map[string]*entry
 }
 
+// Within is the longest break after which a loop resumes; 0 means never.
+func (k *Keeper) Within() time.Duration { return max(k.within, 0) }
+
 // Open reads what was playing when Loopcast stopped.
 func Open(path string, within time.Duration, b target.Backend, stream func(context.Context, string) (string, string, error)) (*Keeper, error) {
 	k := &Keeper{backend: b, stream: stream, path: path, within: within, now: time.Now, playing: map[string]*entry{}}

@@ -30,7 +30,7 @@ Loopcast is not in HACS, which doesn't install apps.
 1. Add a starter loop, or upload a clip of your own.
 2. Choose your TV and press **Play**.
 
-There is nothing to set up first. Your clips are kept in the `loopcast` folder of your Home Assistant media. Loopcast can also resume a loop after a restart, if you turn that on.
+There is nothing to set up first. Your clips are kept in the `loopcast` folder of your Home Assistant media. Loopcast can also resume a loop after a restart. That is off by default; turn it on under **Settings → Apps → Loopcast → Configuration**.
 
 The [app's documentation](loopcast/DOCS.md) covers settings, storage, permissions and what to do when a loop doesn't play. It is also in the app's **Documentation** tab. For what's new, see the [changelog](loopcast/CHANGELOG.md).
 

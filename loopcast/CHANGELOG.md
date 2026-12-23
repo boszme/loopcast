@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.2 - 2026-12-23
+
+### Changed
+
+- The page shows whether loops resume after a restart, and where to change it.
+- On a phone, **Play on** stays next to the list of TVs.
+
 ## 0.7.1 - 2026-12-23
 
 ### Changed

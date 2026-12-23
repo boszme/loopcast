@@ -160,6 +160,11 @@ func TestPlayAndStop(t *testing.T) {
 	if s.Keeper, err = keeper.Open(lib.StateFile(), 15*time.Minute, tv, s.Stream); err != nil {
 		t.Fatal(err)
 	}
+	w := httptest.NewRecorder()
+	s.Admin().ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/state", nil))
+	if !strings.Contains(w.Body.String(), `"resume_minutes":15`) {
+		t.Errorf("the page isn't told about resuming: %s", w.Body)
+	}
 	for _, c := range []struct {
 		path, body string
 		code       int
