@@ -245,6 +245,10 @@ func TestAddStarter(t *testing.T) {
 	if failed := add("bad"); !strings.Contains(failed, "not the expected") {
 		t.Errorf("a wrong checksum: %q", failed)
 	}
+	// The page shows the error on the card of this clip.
+	if w := call(http.MethodGet, "/api/job"); !strings.Contains(w.Body.String(), `"starter":"bad"`) {
+		t.Errorf("the job doesn't name its clip: %s", w.Body)
+	}
 	if failed := add("fire"); failed != "" {
 		t.Fatal(failed)
 	}

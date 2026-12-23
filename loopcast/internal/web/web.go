@@ -47,6 +47,7 @@ type Server struct {
 
 	mu     sync.Mutex
 	job    string // name being uploaded or packaged
+	jobFor string // its starter clip, or empty for an upload; kept after the job for jobErr
 	step   string // what is happening to it
 	done   float64
 	jobErr string
@@ -155,7 +156,7 @@ func (s *Server) Admin() http.Handler {
 	mux.HandleFunc("GET /api/job", func(w http.ResponseWriter, _ *http.Request) {
 		s.mu.Lock()
 		defer s.mu.Unlock()
-		reply(w, map[string]any{"name": s.job, "step": s.step, "done": s.done, "error": s.jobErr})
+		reply(w, map[string]any{"name": s.job, "starter": s.jobFor, "step": s.step, "done": s.done, "error": s.jobErr})
 	})
 	mux.HandleFunc("POST /api/loops", s.upload)
 	mux.HandleFunc("GET /api/loops/{id}/poster", func(w http.ResponseWriter, r *http.Request) {
@@ -279,7 +280,7 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 	if s.Keeper != nil {
 		resume = int(s.Keeper.Within().Minutes())
 	}
-	reply(w, map[string]any{"loops": items, "devices": devices, "warning": warn, "job": s.job, "job_error": s.jobErr, "starter": s.Starter, "resume_minutes": resume})
+	reply(w, map[string]any{"loops": items, "devices": devices, "warning": warn, "job": s.job, "job_error": s.jobErr, "job_starter": s.jobFor, "starter": s.Starter, "resume_minutes": resume})
 }
 
 func (s *Server) play(w http.ResponseWriter, r *http.Request) {
@@ -328,13 +329,13 @@ func (s *Server) play(w http.ResponseWriter, r *http.Request) {
 var extRE = regexp.MustCompile(`\.[A-Za-z0-9]{1,5}$`)
 
 // begin claims the one place for preparing a clip. The caller must end it.
-func (s *Server) begin(name, step string) bool {
+func (s *Server) begin(name, step, starter string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.job != "" {
 		return false
 	}
-	s.job, s.step, s.done, s.jobErr, s.since = name, step, ingest.Unknown, "", time.Now()
+	s.job, s.jobFor, s.step, s.done, s.jobErr, s.since = name, starter, step, ingest.Unknown, "", time.Now()
 	slog.Info("new clip", "name", name, "step", step)
 	return true
 }
@@ -371,7 +372,7 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "give the loop a name", http.StatusBadRequest)
 		return
 	}
-	if !s.begin(name, "Uploading") {
+	if !s.begin(name, "Uploading", "") {
 		http.Error(w, busy, http.StatusConflict)
 		return
 	}
@@ -397,7 +398,7 @@ func (s *Server) addStarter(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c := s.Starter[i]
-	if !s.begin(c.Name, "Downloading") {
+	if !s.begin(c.Name, "Downloading", c.ID) {
 		http.Error(w, busy, http.StatusConflict)
 		return
 	}

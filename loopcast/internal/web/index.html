@@ -20,7 +20,8 @@ button,select{padding:.4rem 1rem;border:1px solid var(--line);border-radius:.6re
 button{cursor:pointer}button:hover:enabled{border-color:var(--fire)}button:disabled{opacity:.5;cursor:default}
 button.main{background:var(--fire);border-color:var(--fire);color:var(--on);font-weight:600}
 :focus-visible{outline:2px solid var(--fire);outline-offset:2px}
-#msg{min-height:1.5rem;margin:.75rem 0}
+#msg{margin:.75rem 0}#msg:empty{display:none}header{margin-bottom:1rem}
+#note{color:var(--fire);font-weight:600}header #note{width:100%;margin:0}
 .grid{list-style:none;margin:0;padding:0;display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr))}
 .grid li{display:flex;flex-direction:column;overflow:hidden;border-radius:.9rem;background:var(--card);border:1px solid var(--line)}
 .grid li.on{border-color:var(--fire);box-shadow:0 0 0 1px var(--fire)}
@@ -33,19 +34,16 @@ button.main{background:var(--fire);border-color:var(--fire);color:var(--on);font
 #add{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;padding:1rem;border:2px dashed var(--line);border-radius:.9rem}
 #file{flex:1 1 16rem;padding:.3rem 0}
 #file::file-selector-button{font:inherit;color:inherit;margin-right:.75rem;padding:.35rem 1rem;border:1px solid var(--line);border-radius:.6rem;background:var(--card);cursor:pointer}
-#job{margin:1rem 0;padding:.75rem 1rem;border-radius:.9rem;background:var(--card);border:1px solid var(--line)}
+#job{margin-top:.75rem}#jobtext{font-weight:600}#mine{margin-top:.75rem}
+/* While a card shows progress, that takes the place of its buttons. */
+.text:has(#bar:not([hidden])){padding-bottom:.9rem}.text:has(#bar:not([hidden]))+.do{display:none}
 #job progress{width:100%;height:.75rem;accent-color:var(--fire)}#job p{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 </style>
-<header>
+<header id="head">
   <h1><img src="icon.png" alt="" width="40" height="40">Loopcast</h1>
   <div id="to"><label for="dev">Play on</label><select id="dev"></select><button id="stop">Stop</button></div>
 </header>
 <p id="msg" role="status"></p>
-<div id="job" hidden>
-  <p id="jobtext" role="status"></p>
-  <progress id="bar" aria-labelledby="jobtext"></progress>
-  <p><small id="jobinfo"></small></p>
-</div>
 <ul id="loops" class="grid"></ul>
 <section id="pack" hidden>
   <h2>Starter loops</h2>
@@ -56,23 +54,49 @@ button.main{background:var(--fire);border-color:var(--fire);color:var(--on);font
 <form id="add">
   <input type="file" id="file" accept="video/*" required aria-label="Video file">
   <button id="up" class="main">Upload</button>
+  <small id="wait"></small>
 </form>
+<!-- These two move into the card they are about, so the news is where you pressed. -->
+<div id="mine">
+  <div id="job" hidden>
+    <p id="jobtext" role="status"></p>
+    <progress id="bar" aria-labelledby="jobtext" hidden></progress>
+    <p><small id="jobinfo"></small></p>
+  </div>
+  <p id="note" role="status" hidden></p>
+</div>
 <section id="after" hidden>
   <h2>After a restart</h2>
   <p class="soft" id="resume"></p>
 </section>
 <script>
 // All URLs are relative, so this works under Home Assistant's ingress path.
-const $ = id => document.getElementById(id), say = t => $("msg").textContent = t;
+// Elements are remembered, because #job and #note can be outside the page while a list is redrawn.
+const els = {}, $ = id => els[id] ??= document.getElementById(id), say = t => $("msg").textContent = t;
+for (const id of ["job", "jobtext", "bar", "jobinfo", "note"]) $(id);
 let busy = false;
+// Where #job and #note can be: in a card, under the upload form, or beside Stop.
+const spots = {upload: $("mine"), stop: $("head")}, at = {};
+function put(id, spot) {
+  at[id] = spot;
+  if (spots[spot] && $(id).parentElement !== spots[spot]) spots[spot].append($(id));
+}
+let clearing;
+function note(spot, text, passing) {
+  clearTimeout(clearing);
+  put("note", spot);
+  $("note").textContent = text; $("note").hidden = !text;
+  if (passing) clearing = setTimeout(() => $("note").hidden = true, 6000);
+}
 async function call(method, url, body) {
   const r = await fetch(url, {method, body});
   if (!r.ok) throw new Error((await r.text()).trim() || r.statusText);
   return r;
 }
-async function act(text, fn) {
-  busy = true; say(text);
-  try { say(await fn() || ""); } catch (e) { say(e.message); }
+async function act(spot, text, fn) {
+  if (busy) return;
+  busy = true; note(spot, text);
+  try { note(spot, await fn() || "", true); } catch (e) { note(spot, `Failed: ${e.message}`); }
   busy = false; refresh(true);
 }
 function button(text, fn) {
@@ -80,24 +104,27 @@ function button(text, fn) {
   b.textContent = text; b.onclick = fn; return b;
 }
 // Only one clip can be prepared at a time.
-let locked = false;
-function lock(on) {
-  locked = on;
-  for (const b of [$("up"), ...$("starter").querySelectorAll("button")]) b.disabled = on;
+let locked = "", adds = [];
+function lock(name) {
+  locked = name;
+  $("up").disabled = !!name;
+  $("wait").textContent = name && at.job !== "upload" ? `Available when ${name} is ready.` : "";
+  for (const a of adds) { a.button.disabled = !!name; a.label.textContent = name ? `Waiting for ${name}` : a.size; }
 }
 // A card with a picture. Names are set as text, never as HTML.
-function card(poster, title, info, badge, actions) {
+function card(spot, poster, title, info, badge, actions) {
   const make = (tag, cls, ...kids) => { const e = document.createElement(tag); e.className = cls; e.append(...kids); return e; };
   const img = make("img", ""), pic = make("div", "pic", img);
   img.alt = ""; img.loading = "lazy"; img.onerror = () => img.remove(); img.src = poster;
   if (badge) pic.append(make("b", "", badge));
-  return make("li", badge ? "on" : "", pic, make("div", "text", make("h3", "", title), ...(info ? [make("p", "soft", info)] : [])), make("div", "do", ...actions));
+  spots[spot] = make("div", "text", make("h3", "", title), ...(info ? [make("p", "soft", info)] : []));
+  return make("li", badge ? "on" : "", pic, spots[spot], make("div", "do", ...actions));
 }
 // Redraws a list only when it changed, so pictures don't flicker and focus isn't lost.
 const drawn = {};
 function draw(id, data, fn) {
   const key = JSON.stringify(data);
-  if (drawn[id] !== key) { drawn[id] = key; $(id).replaceChildren(...fn()); }
+  if (drawn[id] !== key) { drawn[id] = key; $(id).replaceChildren(...fn()); put("job", at.job); put("note", at.note); }
 }
 let uploading = false, watching = false, pace = {};
 // Seconds left, judged by the speed since this step was first seen.
@@ -110,32 +137,37 @@ function left(step, done) {
   return s < 60 ? ` · about ${Math.max(1, Math.round(s))} s left` : ` · about ${Math.round(s / 60)} min left`;
 }
 // done is 0 to 1; below 0 means unknown, and the bar just moves.
-function showJob(text, step, done, info) {
+// spot is a starter clip's card or "upload"; name is empty once the job is over.
+function showJob(spot, name, text, step, done, info) {
+  put("job", spot);
   $("job").hidden = false;
-  lock(!!step);
+  lock(name);
   $("jobtext").textContent = text;
-  $("bar").hidden = !step;
+  $("bar").hidden = !name;
   $("jobinfo").textContent = "";
-  if (!step) return;
+  if (!name) return;
   if (done < 0) { $("bar").removeAttribute("value"); $("jobinfo").textContent = info || ""; return; }
   $("bar").value = done;
   $("jobinfo").textContent = `${Math.floor(done * 100)}%${info ? " · " + info : ""}${left(step, done)}`;
 }
+const spotOf = id => id ? "starter " + id : "upload";
+const added = new Set(); // starter clips added since the page was opened; their cards stay
 async function watch() {
   if (watching || uploading) return;
   watching = true;
-  let name = "", j;
+  let name = "", spot = at.job || "upload", j;
   for (;;) {
     try {
       j = await (await call("GET", "api/job")).json();
       if (!j.name) break;
-      name = j.name;
-      showJob(`${j.step}: ${name}`, j.step, j.done);
-    } catch (e) { showJob("Lost contact with Loopcast. Trying again…", "retry", -1); }
+      name = j.name; spot = spotOf(j.starter);
+      showJob(spot, name, j.starter ? `${j.step}…` : `${j.step}: ${name}`, j.step, j.done);
+    } catch (e) { showJob(spot, name || "the other video", "Lost contact with Loopcast. Trying again…", "retry", -1); }
     await new Promise(r => setTimeout(r, 1000));
   }
   watching = false;
-  showJob(j.error ? `Failed: ${j.error}` : name ? `${name} is ready.` : "Finished.");
+  if (j.starter) { spot = spotOf(j.starter); if (!j.error) added.add(j.starter); }
+  showJob(spot, "", j.error ? `Failed: ${j.error}` : spot === "upload" ? `${name || "Your video"} is ready. It's with your loops, at the top of this page.` : "Added to your loops.");
   refresh(true);
 }
 // fetch can't report upload progress, so this uses XMLHttpRequest.
@@ -161,62 +193,70 @@ async function refresh(keep) {
   const on = l => s.devices.filter(d => ["playing", "buffering", "paused"].includes(d.state) &&
     (d.content || "").endsWith(`/hls/${l.id}/live.m3u8`)).map(d => d.name).join(", ");
   const about = l => (s.starter || []).find(c => c.id === l.starter)?.description || "";
-  draw("loops", [s.loops, s.devices.length > 0, s.loops.map(on)], () => s.loops.map(l => {
-    const a = document.createElement("a");
-    if (l.url) { a.href = l.url; a.textContent = "Stream URL"; }
-    const play = button("Play", () => act("Starting…", async () => {
-      await call("POST", "api/play", JSON.stringify({device: $("dev").value, loop: l.id}));
-      return `Sent ${l.name} to the TV.`;
+  const player = (l, spot) => {
+    const play = button("Play", () => act(spot, "Starting…", async () => {
+      const tv = $("dev").value;
+      await call("POST", "api/play", JSON.stringify({device: tv, loop: l.id}));
+      return `Sent to ${s.devices.find(d => d.id === tv)?.name || "the TV"}.`;
     }));
     play.className = "main";
     play.disabled = !s.devices.length || !l.url;
+    return play;
+  };
+  draw("loops", [s.loops, s.devices.map(d => [d.id, d.name]), s.loops.map(on)], () => s.loops.map(l => {
+    const spot = "loop " + l.id;
+    const a = document.createElement("a");
+    if (l.url) { a.href = l.url; a.textContent = "Stream URL"; }
     const del = button("Delete", () => confirm(`Delete ${l.name}?` + (l.source ? ` This also deletes "${l.source}" from your media folder.` : "")) &&
-      act("Deleting…", async () => { await call("DELETE", "api/loops/" + l.id); }));
-    return card(`api/loops/${l.id}/poster`, l.name, about(l), on(l) && `Playing on ${on(l)}`, [play, del, a]);
+      act(spot, "Deleting…", async () => { await call("DELETE", "api/loops/" + l.id); }));
+    return card(spot, `api/loops/${l.id}/poster`, l.name, about(l), on(l) && `Playing on ${on(l)}`, [player(l, spot), del, a]);
   }));
-  const offer = (s.starter || []).filter(c => !s.loops.some(l => l.starter === c.id));
+  const have = c => s.loops.find(l => l.starter === c.id);
+  const offer = (s.starter || []).filter(c => !have(c) || added.has(c.id));
   $("pack").hidden = !offer.length;
-  draw("starter", offer, () => offer.map(c => {
+  draw("starter", [offer, offer.map(have), offer.map(c => have(c) && on(have(c))), s.devices.map(d => [d.id, d.name])], () => (adds = [], offer.map(c => {
+    const spot = spotOf(c.id), l = have(c), poster = `api/starter/${c.id}/poster`;
+    if (l) return card(spot, poster, c.name, c.description, on(l) && `Playing on ${on(l)}`, [player(l, spot)]);
     const add = button("Add", async () => {
       if (locked) return;
       pace = {};
-      showJob(`Downloading: ${c.name}`, "Downloading", -1);
-      try { await call("POST", "api/starter/" + c.id); watch(); } catch (e) { showJob(`Failed: ${e.message}`); }
+      showJob(spot, c.name, "Downloading…", "Downloading", -1);
+      try { await call("POST", "api/starter/" + c.id); watch(); } catch (e) { showJob(spot, "", `Failed: ${e.message}`); }
     });
     add.className = "main";
-    add.disabled = locked;
-    const size = document.createElement("small");
-    size.textContent = `${Math.max(1, Math.round(c.bytes / 1e6))} MB`;
-    return card(`api/starter/${c.id}/poster`, c.name, c.description, "", [add, size]);
-  }));
+    const label = document.createElement("small");
+    adds.push({button: add, label, size: `${Math.max(1, Math.round(c.bytes / 1e6))} MB`});
+    return card(spot, poster, c.name, c.description, "", [add, label]);
+  })));
+  lock(locked);
   $("after").hidden = s.resume_minutes == null;
   $("resume").textContent = (s.resume_minutes
     ? `Loops start again by themselves, unless the break was longer than ${s.resume_minutes} minutes.`
     : "Loops stay off after the Chromecast or Home Assistant was restarted.") +
     " To change this, open Settings → Apps → Loopcast → Configuration in Home Assistant, then restart Loopcast.";
   if (s.job) watch();
-  else if (s.job_error && !uploading) showJob(`Failed: ${s.job_error}`);
+  else if (s.job_error && !uploading) showJob(spotOf(s.job_starter), "", `Failed: ${s.job_error}`);
   if (s.warning) say(s.warning);
   else if (!keep) say(s.loops.length ? "" : "No loops yet. Add your first one below.");
 }
-$("stop").onclick = () => act("Stopping…", async () => {
+$("stop").onclick = () => act("stop", "Stopping…", async () => {
   await call("POST", "api/stop", JSON.stringify({device: $("dev").value})); return "Stopped."; });
 $("add").onsubmit = async e => {
   e.preventDefault();
   if (uploading || watching) return;
   const f = $("file").files[0], name = f.name.replace(/\.[^.]+$/, ""), mb = n => (n / 1e6).toFixed(n < 1e7 ? 1 : 0);
   uploading = true; pace = {};
-  showJob(`Uploading: ${name}`, "upload", 0);
+  showJob("upload", name, `Uploading: ${name}`, "upload", 0);
   try {
     await send("api/loops?name=" + encodeURIComponent(f.name), f, (n, total) => n < total
-      ? showJob(`Uploading: ${name}`, "upload", n / total, `${mb(n)} of ${mb(total)} MB`)
-      : showJob(`Uploading: ${name}`, "upload", -1, "Sent. Waiting for Loopcast…"));
+      ? showJob("upload", name, `Uploading: ${name}`, "upload", n / total, `${mb(n)} of ${mb(total)} MB`)
+      : showJob("upload", name, `Uploading: ${name}`, "upload", -1, "Sent. Waiting for Loopcast…"));
     e.target.reset();
     uploading = false;
     watch();
   } catch (err) {
     uploading = false;
-    showJob(`Upload failed: ${err.message}`);
+    showJob("upload", "", `Upload failed: ${err.message}`);
   }
 };
 refresh(); setInterval(() => refresh(true), 5000);
