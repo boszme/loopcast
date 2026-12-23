@@ -44,9 +44,6 @@ jobs:
       - uses: home-assistant/builder/actions/build-image@7412f0023ea9b6e58e8bb5059f1660f51376f49a # 2026.09.0
         with:
           arch: ${{ matrix.arch }}
-          # A cached layer would miss the latest Alpine security fixes.
-          cache-gha: "false"
-          cache-image-tag: ""
           container-registry-password: ${{ secrets.GITHUB_TOKEN }}
           context: loopcast
           image: ${{ matrix.image }}

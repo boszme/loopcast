@@ -1,0 +1,22 @@
+# Scans the image that people have installed. It fails only for serious problems
+# that already have a fix: then release a new version, which picks the fix up.
+name: Scan
+
+on:
+  schedule:
+    - cron: "43 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: ghcr.io/boszme/loopcast:latest
+          only-fixed: "true"
+          severity-cutoff: high
+          output-format: table
