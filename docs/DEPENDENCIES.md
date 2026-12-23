@@ -53,6 +53,6 @@ This is the main risk. We found no Go library that can send video to a current A
 ## Home Assistant packaging
 
 - Home Assistant now calls add-ons **apps**. They install from an app repository, which is a Git repository with `repository.yaml`.
-- **HACS can't install apps** ([HACS FAQ](https://www.hacs.xyz/docs/faq/addons/)). It handles integrations and dashboard cards. A HACS integration could come later, for a `media_player` or a service, but it can't run this server.
+- **HACS can't install apps** ([HACS FAQ](https://www.hacs.xyz/docs/faq/addons/)). It handles integrations and dashboard cards. The separate [integration](https://github.com/boszme/loopcast-integration) is installed that way, but it can't run this server.
 - Apps need Home Assistant OS or a Supervisor. Home Assistant Container users would run `compose.yaml`.
 - Supported architectures are `amd64` and `aarch64`. `build.yaml` is deprecated, so the Dockerfile stands alone.
