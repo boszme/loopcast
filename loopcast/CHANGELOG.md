@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.1 - 2026-12-23
+
+### Changed
+
+- The page shows the same logo as Home Assistant.
+- Starter loops have a description. The cards no longer show the length, author and licence.
+
 ## 0.7.0 - 2026-12-23
 
 ### Added

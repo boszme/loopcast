@@ -266,3 +266,16 @@ func TestAddStarter(t *testing.T) {
 	s.MakePosters(t.Context())
 	poster()
 }
+
+// The page and Home Assistant must show the same logo.
+func TestIconIsTheApps(t *testing.T) {
+	app, err := os.ReadFile("../../icon.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := httptest.NewRecorder()
+	(&Server{}).Admin().ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/icon.png", nil))
+	if w.Code != http.StatusOK || !bytes.Equal(w.Body.Bytes(), app) {
+		t.Errorf("status %d; copy loopcast/icon.png to internal/web", w.Code)
+	}
+}

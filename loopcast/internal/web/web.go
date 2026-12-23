@@ -33,6 +33,9 @@ import (
 //go:embed index.html
 var index []byte
 
+//go:embed icon.png
+var icon []byte // the same as the app's icon in Home Assistant
+
 type Server struct {
 	Lib       *library.Library
 	Backend   target.Backend                        // nil: no casting, stream URLs only
@@ -142,6 +145,11 @@ func (s *Server) Admin() http.Handler {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write(index)
 	})
+	mux.HandleFunc("GET /icon.png", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "image/png")
+		w.Header().Set("Cache-Control", "private, max-age=3600")
+		w.Write(icon)
+	})
 	mux.HandleFunc("GET /api/state", s.state)
 	// Polled every second during a job, so unlike state it doesn't ask Home Assistant.
 	mux.HandleFunc("GET /api/job", func(w http.ResponseWriter, _ *http.Request) {
@@ -229,12 +237,11 @@ func streamURL(media, id string) string { return media + "/hls/" + id + "/live.m
 
 func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 	type item struct {
-		ID      string  `json:"id"`
-		Name    string  `json:"name"`
-		Seconds float64 `json:"seconds"`
-		URL     string  `json:"url"`
-		Source  string  `json:"source"`
-		Starter string  `json:"starter"`
+		ID      string `json:"id"`
+		Name    string `json:"name"`
+		URL     string `json:"url"`
+		Source  string `json:"source"`
+		Starter string `json:"starter"`
 	}
 	loops, err := s.Lib.List()
 	if err != nil {
@@ -248,7 +255,7 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 		if mediaErr == nil {
 			url = streamURL(media, l.ID)
 		}
-		items = append(items, item{l.ID, l.Name, float64(l.LoopTicks) / hls.SampleRate, url, l.Source, l.Starter})
+		items = append(items, item{l.ID, l.Name, url, l.Source, l.Starter})
 	}
 	devices, warn := []target.Device{}, ""
 	if s.Backend == nil {

@@ -2,7 +2,7 @@
   {
     "id": "fireplace",
     "name": "Fireplace",
-    "seconds": 37.3,
+    "description": "Flames curl around stacked logs over a bed of glowing embers, with a gentle crackle. Made for long winter evenings.",
     "bytes": 44348128,
     "sha256": "aeb1010a9884760563f640576a33a94463501c216453b2a56e171794431582c0",
     "url": "https://github.com/boszme/loopcast/releases/download/starter-1/fireplace.mp4",
@@ -12,7 +12,7 @@
   {
     "id": "rain",
     "name": "Rain on the window",
-    "seconds": 34.7,
+    "description": "Raindrops gather on the glass and trickle down, while the city lights glow softly out of focus. Best enjoyed from the sofa.",
     "bytes": 17109131,
     "sha256": "a28e48e83c00069310a55500fb2a9a743abaaf0b08c146bc8abca98a19fd7876",
     "url": "https://github.com/boszme/loopcast/releases/download/starter-1/rain.mp4",
@@ -22,7 +22,7 @@
   {
     "id": "aurora",
     "name": "Northern lights",
-    "seconds": 32.0,
+    "description": "Green and violet light drifts across the night sky, mirrored in a still lake between snowy mountains.",
     "bytes": 11927844,
     "sha256": "6323d8ec6397751ada9f32920fcfafb4dad42ae15e605cbc54f88f7fceda03ef",
     "url": "https://github.com/boszme/loopcast/releases/download/starter-1/aurora.mp4",
@@ -32,7 +32,7 @@
   {
     "id": "aquarium",
     "name": "Aquarium",
-    "seconds": 34.7,
+    "description": "Bright little fish wander over a colourful coral reef while bubbles rise at the sides. No feeding or cleaning needed.",
     "bytes": 40547862,
     "sha256": "9ca324e71f3b9d78e1e1b77c1adfede874fd83af3e9111b10ce4eb8a212baed7",
     "url": "https://github.com/boszme/loopcast/releases/download/starter-1/aquarium.mp4",
