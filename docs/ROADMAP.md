@@ -2,10 +2,11 @@
 
 1. **Apple TV.** Try pyatv's open fix against a real Apple TV, then choose between waiting and the sidecar.
 2. **Everyday use.** Import clips already in `/media`.
-3. **Home Assistant's own UI.** Start loops from dashboards and automations, with a dropdown for each TV: through MQTT, or through our own integration.
-4. **Several TVs.** Different TVs can already play different loops, started one at a time. Missing: starting and stopping several at once, a clear overview of what plays where, and a test with more than one real TV.
-5. **More polished docs.** Screenshots, a short demo video and troubleshooting.
-6. **Optional: native Chromecast sender**, for use without Home Assistant.
+3. **Home Assistant's own UI.** The [integration](https://github.com/boszme/loopcast-integration) has a dropdown for each TV. Next: try it on real TVs, then add the loops with their pictures to the media browser.
+4. **Separate sound.** Play calm music or other ambient sound with any loop, such as music with the aquarium. The two have different lengths, so they shouldn't be cut to match: each keeps its own loop, and HLS can offer the sound as a separate audio stream beside the video. Nothing is encoded during playback, and the pair rarely repeats in the same way. To find out first: whether Chromecasts play this without gaps. If they don't, mix the sound into a longer copy of the clip when it is added. Also needed: a volume or mute choice for the clip's own sound, and music with a licence that allows sharing.
+5. **Several TVs.** Different TVs can already play different loops, started one at a time. Missing: starting and stopping several at once, a clear overview of what plays where, and a test with more than one real TV.
+6. **More polished docs.** Screenshots, a short demo video and troubleshooting.
+7. **Optional: native Chromecast sender**, for use without Home Assistant.
 
 ## Open questions
 

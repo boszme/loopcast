@@ -58,3 +58,32 @@ func TestMediaURL(t *testing.T) {
 		t.Error("a refused request gave no error")
 	}
 }
+
+type recorder struct {
+	fake
+	sent string
+}
+
+func (r *recorder) RoundTrip(q *http.Request) (*http.Response, error) {
+	if q.Method == http.MethodPost {
+		b, _ := io.ReadAll(q.Body)
+		r.sent = q.URL.Path + " " + string(b)
+	}
+	return r.fake.RoundTrip(q)
+}
+
+func TestAnnounce(t *testing.T) {
+	api := &recorder{fake: fake{"/addons/self/info": `{"data":{"hostname":"abc-loopcast"}}`, "/discovery": `{"data":{"uuid":"1"}}`}}
+	s := New("http://supervisor", "tok")
+	s.HTTP.Transport = api
+	if uuid, err := s.Announce(t.Context(), 8099, "secret"); err != nil || uuid != "1" {
+		t.Fatal(uuid, err)
+	}
+	if want := `/discovery {"config":{"host":"abc-loopcast","key":"secret","port":8099},"service":"loopcast"}`; api.sent != want {
+		t.Errorf("sent %s, want %s", api.sent, want)
+	}
+	delete(api.fake, "/discovery")
+	if _, err := s.Announce(t.Context(), 8099, "secret"); err == nil {
+		t.Error("a refused announcement gave no error")
+	}
+}

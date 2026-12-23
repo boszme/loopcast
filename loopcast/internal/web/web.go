@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/subtle"
 	_ "embed"
 	"encoding/json"
 	"errors"
@@ -42,6 +43,7 @@ type Server struct {
 	Keeper    *keeper.Keeper                        // set whenever Backend is
 	MediaURL  func(context.Context) (string, error) // base URL the TVs can reach
 	AllowFrom string                                // if set, the only remote IP allowed to use the UI
+	Key       string                                // if set, lets the integration play and stop from any IP
 	MaxUpload int64
 	Starter   []starter.Clip // clips to offer for download
 
@@ -201,12 +203,26 @@ func (s *Server) Admin() http.Handler {
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host, _, _ := net.SplitHostPort(r.RemoteAddr)
-		if host != s.AllowFrom {
+		if host != s.AllowFrom && !s.integration(r) {
 			http.Error(w, "open this page from Home Assistant", http.StatusForbidden)
 			return
 		}
 		h.ServeHTTP(w, r)
 	})
+}
+
+// integration reports whether the Loopcast integration sent this request, and may.
+// It can see and play loops, but not add or delete them.
+func (s *Server) integration(r *http.Request) bool {
+	key, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !ok || s.Key == "" || subtle.ConstantTimeCompare([]byte(key), []byte(s.Key)) != 1 {
+		return false
+	}
+	switch r.Method + " " + r.URL.Path {
+	case "GET /api/state", "POST /api/play", "POST /api/stop":
+		return true
+	}
+	return false
 }
 
 // mediaURL is the base URL TVs can reach, without a trailing slash.

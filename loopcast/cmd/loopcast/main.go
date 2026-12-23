@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -59,6 +60,82 @@ func resumeWithin(optionsFile string) (time.Duration, error) {
 	return time.Duration(opt.Minutes) * time.Minute, nil
 }
 
+// link is what the Loopcast integration needs to sign in. It is kept in a file, so
+// that the integration keeps working after a restart.
+type link struct {
+	Key  string `json:"key"`
+	UUID string `json:"uuid"` // of our announcement, to take it back
+}
+
+func (l link) save(file string) error {
+	b, err := json.Marshal(l)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(file, b, 0o600)
+}
+
+// connect turns the integration's access on or off, and returns its key, if any.
+func connect(sv *supervisor.Client, options, file string) (string, error) {
+	var opt struct {
+		On bool `json:"integration"`
+	}
+	b, err := os.ReadFile(options)
+	if err == nil {
+		err = json.Unmarshal(b, &opt)
+	}
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return "", err
+	}
+	var l link
+	if b, err = os.ReadFile(file); err == nil {
+		err = json.Unmarshal(b, &l)
+	}
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return "", err
+	}
+	slog.Info("access for the Loopcast integration", "on", opt.On)
+	if !opt.On {
+		if l.Key != "" {
+			go retry("take back the integration's access", func(ctx context.Context) error {
+				if l.UUID != "" {
+					if err := sv.Withdraw(ctx, l.UUID); err != nil {
+						return err
+					}
+				}
+				return os.Remove(file)
+			})
+		}
+		return "", nil
+	}
+	if l.Key == "" {
+		l.Key = rand.Text()
+		if err := l.save(file); err != nil {
+			return "", err
+		}
+	}
+	go retry("announce the integration", func(ctx context.Context) error {
+		uuid, err := sv.Announce(ctx, 8099, l.Key)
+		if err != nil || uuid == l.UUID {
+			return err
+		}
+		return link{l.Key, uuid}.save(file)
+	})
+	return l.Key, nil
+}
+
+// retry tries for a few minutes, because the Supervisor can be busy after a restart.
+func retry(what string, fn func(context.Context) error) {
+	var err error
+	for wait := time.Second; wait < 5*time.Minute; wait *= 4 {
+		if err = fn(context.Background()); err == nil {
+			return
+		}
+		time.Sleep(wait)
+	}
+	slog.Warn("can't "+what, "err", err)
+}
+
 func run() error {
 	data := env("LOOPCAST_DATA", "/data/loops")
 	slog.Info("starting Loopcast", "version", version, "system", runtime.GOARCH, "data", data)
@@ -77,7 +154,11 @@ func run() error {
 	if tok := os.Getenv("SUPERVISOR_TOKEN"); tok != "" {
 		s.Backend = target.NewHomeAssistant("http://supervisor/core", tok)
 		s.AllowFrom = "172.30.32.2" // the ingress proxy
-		s.MediaURL = supervisor.New("http://supervisor", tok).MediaURL
+		sv := supervisor.New("http://supervisor", tok)
+		s.MediaURL = sv.MediaURL
+		if s.Key, err = connect(sv, "/data/options.json", "/data/integration.json"); err != nil {
+			return err
+		}
 	} else if url := os.Getenv("HA_URL"); url != "" {
 		s.Backend = target.NewHomeAssistant(url, os.Getenv("HA_TOKEN"))
 	}
