@@ -33,8 +33,11 @@ func TestPack(t *testing.T) {
 		if c.Name == "" || c.Licence == "" || c.Credit == "" {
 			t.Errorf("%s: needs a name, a licence and a credit", c.ID)
 		}
-		if c.Seconds < 1 || c.Bytes < 1 || c.Bytes > 200e6 || !sum.MatchString(c.SHA256) {
-			t.Errorf("%s: wrong length, size or checksum", c.ID)
+		if n := len(c.Description); n < 20 || n > 160 {
+			t.Errorf("%s: the description should have 20 to 160 characters, not %d", c.ID, n)
+		}
+		if c.Bytes < 1 || c.Bytes > 200e6 || !sum.MatchString(c.SHA256) {
+			t.Errorf("%s: wrong size or checksum", c.ID)
 		}
 		if !strings.HasPrefix(c.URL, from) || !strings.HasSuffix(c.URL, "/"+c.ID+".mp4") {
 			t.Errorf("%s: the URL should be %s<number>/%s.mp4", c.ID, from, c.ID)

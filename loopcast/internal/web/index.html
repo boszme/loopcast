@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Loopcast</title>
+<link rel="icon" href="icon.png">
 <style>
 :root{color-scheme:light dark;font:16px/1.5 system-ui,sans-serif;
   --bg:light-dark(#fff,#191412);--card:light-dark(#f5f1ee,#26201d);--ink:light-dark(#241a16,#f6eeea);
@@ -11,7 +12,7 @@
 [hidden]{display:none!important}
 body{margin:0 auto;max-width:68rem;padding:0 1rem 3rem;background:var(--bg);color:var(--ink)}
 header{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;padding:.75rem 0;background:var(--bg);border-bottom:1px solid var(--line)}
-h1{font-size:1.4rem;margin:0 auto 0 0;display:flex;align-items:center;gap:.5rem}h1 svg{width:1.7rem;color:var(--fire)}
+h1{font-size:1.4rem;margin:0 auto 0 0;display:flex;align-items:center;gap:.5rem}h1 img{display:block}
 h2{font-size:1.15rem;margin:2.5rem 0 .75rem}h3{font-size:1rem;margin:0;overflow-wrap:anywhere}
 p{margin:.25rem 0}small,.soft{color:var(--soft);font-size:.875rem}a{color:var(--fire)}
 button,select,input{font:inherit;color:inherit;min-height:2.75rem;max-width:100%}
@@ -35,7 +36,7 @@ button.main{background:var(--fire);border-color:var(--fire);color:var(--on);font
 #job progress{width:100%;height:.75rem;accent-color:var(--fire)}#job p{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 </style>
 <header>
-  <h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 12C9 7 3 7 3 12s6 5 9 0 9-5 9 0-6 5-9 0z"/></svg>Loopcast</h1>
+  <h1><img src="icon.png" alt="" width="40" height="40">Loopcast</h1>
   <label for="dev">Play on</label> <select id="dev"></select> <button id="stop">Stop</button>
 </header>
 <p id="msg" role="status"></p>
@@ -85,7 +86,7 @@ function card(poster, title, info, badge, actions) {
   const img = make("img", ""), pic = make("div", "pic", img);
   img.alt = ""; img.loading = "lazy"; img.onerror = () => img.remove(); img.src = poster;
   if (badge) pic.append(make("b", "", badge));
-  return make("li", badge ? "on" : "", pic, make("div", "text", make("h3", "", title), make("p", "soft", info)), make("div", "do", ...actions));
+  return make("li", badge ? "on" : "", pic, make("div", "text", make("h3", "", title), ...(info ? [make("p", "soft", info)] : [])), make("div", "do", ...actions));
 }
 // Redraws a list only when it changed, so pictures don't flicker and focus isn't lost.
 const drawn = {};
@@ -154,6 +155,7 @@ async function refresh(keep) {
   $("stop").disabled = !s.devices.length;
   const on = l => s.devices.filter(d => ["playing", "buffering", "paused"].includes(d.state) &&
     (d.content || "").endsWith(`/hls/${l.id}/live.m3u8`)).map(d => d.name).join(", ");
+  const about = l => (s.starter || []).find(c => c.id === l.starter)?.description || "";
   draw("loops", [s.loops, s.devices.length > 0, s.loops.map(on)], () => s.loops.map(l => {
     const a = document.createElement("a");
     if (l.url) { a.href = l.url; a.textContent = "Stream URL"; }
@@ -165,7 +167,7 @@ async function refresh(keep) {
     play.disabled = !s.devices.length || !l.url;
     const del = button("Delete", () => confirm(`Delete ${l.name}?` + (l.source ? ` This also deletes "${l.source}" from your media folder.` : "")) &&
       act("Deleting…", async () => { await call("DELETE", "api/loops/" + l.id); }));
-    return card(`api/loops/${l.id}/poster`, l.name, `${Math.round(l.seconds)} s loop`, on(l) && `Playing on ${on(l)}`, [play, del, a]);
+    return card(`api/loops/${l.id}/poster`, l.name, about(l), on(l) && `Playing on ${on(l)}`, [play, del, a]);
   }));
   const offer = (s.starter || []).filter(c => !s.loops.some(l => l.starter === c.id));
   $("pack").hidden = !offer.length;
@@ -178,7 +180,9 @@ async function refresh(keep) {
     });
     add.className = "main";
     add.disabled = locked;
-    return card(`api/starter/${c.id}/poster`, c.name, `${Math.round(c.seconds)} s loop · ${Math.max(1, Math.round(c.bytes / 1e6))} MB · ${c.credit} · ${c.licence}`, "", [add]);
+    const size = document.createElement("small");
+    size.textContent = `${Math.max(1, Math.round(c.bytes / 1e6))} MB`;
+    return card(`api/starter/${c.id}/poster`, c.name, c.description, "", [add, size]);
   }));
   if (s.job) watch();
   else if (s.job_error && !uploading) showJob(`Failed: ${s.job_error}`);

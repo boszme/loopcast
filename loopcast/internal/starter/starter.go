@@ -22,14 +22,14 @@ import (
 var pack embed.FS
 
 type Clip struct {
-	ID      string  `json:"id"` // also the name of its poster, pack/<id>.jpg
-	Name    string  `json:"name"`
-	Seconds float64 `json:"seconds"`
-	Bytes   int64   `json:"bytes"`
-	SHA256  string  `json:"sha256"`
-	URL     string  `json:"url"`
-	Licence string  `json:"licence"`
-	Credit  string  `json:"credit"` // who made it, and where it is from
+	ID          string `json:"id"` // also the name of its poster, pack/<id>.jpg
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Bytes       int64  `json:"bytes"`
+	SHA256      string `json:"sha256"`
+	URL         string `json:"url"`
+	Licence     string `json:"licence"`
+	Credit      string `json:"credit"` // who made it, and where it is from
 }
 
 // Clips lists the pack. A test checks the built-in file, so it can't be broken.
