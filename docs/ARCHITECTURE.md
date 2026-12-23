@@ -23,8 +23,10 @@ flowchart LR
 |---|---|
 | `internal/ingest` | Packages an upload into `init.mp4` and `seg-N.m4s` |
 | `internal/library` | The original videos, plus `.streams/<id>/` with the segments and `loop.json` of each loop. In Home Assistant: `/media/loopcast` |
+| `internal/starter` | List and posters of the starter clips; downloads one when asked. See [STARTER_PACK.md](STARTER_PACK.md) |
 | `internal/hls` | Live playlist from the clock; shifts segment timestamps |
 | `internal/target` | `Backend` interface and the Home Assistant implementation |
+| `internal/keeper` | Optional: remembers what is playing, and resumes it after a restart |
 | `internal/supervisor` | Finds the LAN address of the media server |
 | `internal/web` | Media server (8098) and admin UI (8099) |
 
@@ -58,7 +60,7 @@ Clips longer than 10 minutes have their audio trimmed or padded by up to 11 ms i
 
 As a Home Assistant app, Loopcast asks the Supervisor which address the TVs can reach: the primary interface's IPv4 address from `/network/info`, and the published port from `/addons/self/info`. The answer is cached for a minute. Standalone, set `LOOPCAST_MEDIA_URL`, because a plain container can't tell.
 
-`homeassistant_api` makes the app act as a Home Assistant administrator. Loopcast uses it for three things: listing players, starting and stopping. `hassio_api` has the default role, which can only read `/info` endpoints.
+`homeassistant_api` makes the app act as a Home Assistant administrator. Loopcast uses it for three things: listing players and what they are doing, starting and stopping. `hassio_api` has the default role, which can only read `/info` endpoints.
 
 ## What has been tested
 
@@ -69,4 +71,4 @@ As a Home Assistant app, Loopcast asks the Supervisor which address the TVs can 
 - As a Home Assistant app on an Odroid N2+ (`aarch64`), casting to a Chromecast, with the AppArmor profile.
 - On GitHub, for every pull request: the `amd64` container under its AppArmor profile, from upload to stream (`.github/smoke.sh`).
 
-Not tested: runs of many hours on a TV, and real Apple TVs.
+One overnight run on a Chromecast with Google TV (4K) looked fine. Not tested: other Chromecast models, several TVs at once, and real Apple TVs.

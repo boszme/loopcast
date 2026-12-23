@@ -164,6 +164,9 @@ func (l *Library) Delete(id string) error {
 	return os.RemoveAll(dir)
 }
 
+// StateFile is where to remember what is playing.
+func (l *Library) StateFile() string { return filepath.Join(l.dir, streams, "playing.json") }
+
 // WorkDir makes a temporary directory on the same filesystem as the library.
 func (l *Library) WorkDir() (string, error) {
 	return os.MkdirTemp(filepath.Join(l.dir, streams), workPrefix)

@@ -3,7 +3,7 @@
 Plays short video clips as endless, gapless loops on Chromecast and Apple TV, from a small web UI.
 Runs as a Home Assistant app (formerly "add-on") or as a plain Docker container.
 
-**Status: early, but working.** It runs on Home Assistant OS on an Odroid N2+ and casts to a Chromecast. Apple TV is untested and known to be blocked on tvOS 26. See [Roadmap](docs/ROADMAP.md).
+**Status: early, but working.** It runs on Home Assistant OS on an Odroid N2+ and has played overnight on a Chromecast with Google TV (4K). Apple TV is untested and known to be blocked on tvOS 26. See [Roadmap](docs/ROADMAP.md).
 
 ## Run it locally
 
@@ -24,7 +24,7 @@ Needs Home Assistant OS, on `aarch64` or `amd64`. HACS does not install apps.
 
 [![Add this repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fboszme%2Floopcast)
 
-Or add `https://github.com/boszme/loopcast` under Settings → Apps → App store → ⋮ → **Repositories**. Then install Loopcast from the store, start it and open its web UI. There is nothing to configure; see [the app's own instructions](loopcast/DOCS.md).
+Or add `https://github.com/boszme/loopcast` under Settings → Apps → App store → ⋮ → **Repositories**. Then install Loopcast from the store, start it and open its web UI. No setup is needed; see [the app's own instructions](loopcast/DOCS.md).
 
 ### From a local copy, for development
 

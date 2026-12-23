@@ -16,6 +16,7 @@ env:
 
 jobs:
   init:
+    if: ${{ !startsWith(github.event.release.tag_name, 'starter-') }} # those only hold clips
     runs-on: ubuntu-24.04
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}

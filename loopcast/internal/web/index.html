@@ -4,29 +4,57 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Loopcast</title>
 <style>
-:root{color-scheme:light dark;font:16px/1.5 system-ui,sans-serif}
-body{max-width:44rem;margin:2rem auto;padding:0 1rem}
-h1{font-size:1.5rem}h2{font-size:1.1rem;margin-top:2rem}
-li{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;padding:.75rem 0;border-top:1px solid #8885}
-ul{list-style:none;padding:0;margin:0}li span{flex:1 1 12rem}
-button,select,input{font:inherit;padding:.4rem .8rem;max-width:100%}small{opacity:.75}
-#msg{min-height:1.5rem}
-#job progress{width:100%;height:1rem}#job p{margin:.25rem 0;font-variant-numeric:tabular-nums}
+:root{color-scheme:light dark;font:16px/1.5 system-ui,sans-serif;
+  --bg:light-dark(#fff,#191412);--card:light-dark(#f5f1ee,#26201d);--ink:light-dark(#241a16,#f6eeea);
+  --soft:light-dark(#6b5d56,#b5a59d);--line:light-dark(#d9cfc9,#443933);--fire:light-dark(#b93a10,#ff8a55);--on:light-dark(#fff,#2a0f04)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0 auto;max-width:68rem;padding:0 1rem 3rem;background:var(--bg);color:var(--ink)}
+header{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;padding:.75rem 0;background:var(--bg);border-bottom:1px solid var(--line)}
+h1{font-size:1.4rem;margin:0 auto 0 0;display:flex;align-items:center;gap:.5rem}h1 svg{width:1.7rem;color:var(--fire)}
+h2{font-size:1.15rem;margin:2.5rem 0 .75rem}h3{font-size:1rem;margin:0;overflow-wrap:anywhere}
+p{margin:.25rem 0}small,.soft{color:var(--soft);font-size:.875rem}a{color:var(--fire)}
+button,select,input{font:inherit;color:inherit;min-height:2.75rem;max-width:100%}
+button,select{padding:.4rem 1rem;border:1px solid var(--line);border-radius:.6rem;background:var(--card)}
+button{cursor:pointer}button:hover:enabled{border-color:var(--fire)}button:disabled{opacity:.5;cursor:default}
+button.main{background:var(--fire);border-color:var(--fire);color:var(--on);font-weight:600}
+:focus-visible{outline:2px solid var(--fire);outline-offset:2px}
+#msg{min-height:1.5rem;margin:.75rem 0}
+.grid{list-style:none;margin:0;padding:0;display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr))}
+.grid li{display:flex;flex-direction:column;overflow:hidden;border-radius:.9rem;background:var(--card);border:1px solid var(--line)}
+.grid li.on{border-color:var(--fire);box-shadow:0 0 0 1px var(--fire)}
+.pic{position:relative;aspect-ratio:16/9;background:linear-gradient(#3a2219,#8a3413)}
+.pic img{display:block;width:100%;height:100%;object-fit:cover}
+.pic b{position:absolute;left:.5rem;bottom:.5rem;padding:.1rem .6rem;border-radius:1rem;background:var(--fire);color:var(--on);font-size:.875rem}
+.text{padding:.75rem .9rem 0;flex:1}
+.do{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.75rem .9rem .9rem}.do .main{flex:1}
+#add{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;padding:1rem;border:2px dashed var(--line);border-radius:.9rem}
+#file{flex:1 1 16rem;padding:.3rem 0}
+#file::file-selector-button{font:inherit;color:inherit;margin-right:.75rem;padding:.35rem 1rem;border:1px solid var(--line);border-radius:.6rem;background:var(--card);cursor:pointer}
+#job{margin:1rem 0;padding:.75rem 1rem;border-radius:.9rem;background:var(--card);border:1px solid var(--line)}
+#job progress{width:100%;height:.75rem;accent-color:var(--fire)}#job p{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 </style>
-<h1>Loopcast</h1>
-<p><label>Play on <select id="dev"></select></label> <button id="stop">Stop</button></p>
+<header>
+  <h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 12C9 7 3 7 3 12s6 5 9 0 9-5 9 0-6 5-9 0z"/></svg>Loopcast</h1>
+  <label for="dev">Play on</label> <select id="dev"></select> <button id="stop">Stop</button>
+</header>
 <p id="msg" role="status"></p>
-<ul id="loops"></ul>
-<h2>Add a loop</h2>
-<form id="add">
-  <p><input type="file" id="file" accept="video/*" required aria-label="Video file"></p>
-  <button id="up">Upload</button>
-</form>
 <div id="job" hidden>
   <p id="jobtext" role="status"></p>
   <progress id="bar" aria-labelledby="jobtext"></progress>
   <p><small id="jobinfo"></small></p>
 </div>
+<ul id="loops" class="grid"></ul>
+<section id="pack" hidden>
+  <h2>Starter loops</h2>
+  <p class="soft">Ready-made loops. Adding one downloads it to your media folder.</p>
+  <ul id="starter" class="grid"></ul>
+</section>
+<h2>Add your own</h2>
+<form id="add">
+  <input type="file" id="file" accept="video/*" required aria-label="Video file">
+  <button id="up" class="main">Upload</button>
+</form>
 <script>
 // All URLs are relative, so this works under Home Assistant's ingress path.
 const $ = id => document.getElementById(id), say = t => $("msg").textContent = t;
@@ -45,6 +73,26 @@ function button(text, fn) {
   const b = document.createElement("button");
   b.textContent = text; b.onclick = fn; return b;
 }
+// Only one clip can be prepared at a time.
+let locked = false;
+function lock(on) {
+  locked = on;
+  for (const b of [$("up"), ...$("starter").querySelectorAll("button")]) b.disabled = on;
+}
+// A card with a picture. Names are set as text, never as HTML.
+function card(poster, title, info, badge, actions) {
+  const make = (tag, cls, ...kids) => { const e = document.createElement(tag); e.className = cls; e.append(...kids); return e; };
+  const img = make("img", ""), pic = make("div", "pic", img);
+  img.alt = ""; img.loading = "lazy"; img.onerror = () => img.remove(); img.src = poster;
+  if (badge) pic.append(make("b", "", badge));
+  return make("li", badge ? "on" : "", pic, make("div", "text", make("h3", "", title), make("p", "soft", info)), make("div", "do", ...actions));
+}
+// Redraws a list only when it changed, so pictures don't flicker and focus isn't lost.
+const drawn = {};
+function draw(id, data, fn) {
+  const key = JSON.stringify(data);
+  if (drawn[id] !== key) { drawn[id] = key; $(id).replaceChildren(...fn()); }
+}
 let uploading = false, watching = false, pace = {};
 // Seconds left, judged by the speed since this step was first seen.
 function left(step, done) {
@@ -57,12 +105,12 @@ function left(step, done) {
 }
 // done is 0 to 1; below 0 means unknown, and the bar just moves.
 function showJob(text, step, done, info) {
-  $("job").hidden = $("up").disabled = false;
+  $("job").hidden = false;
+  lock(!!step);
   $("jobtext").textContent = text;
   $("bar").hidden = !step;
   $("jobinfo").textContent = "";
   if (!step) return;
-  $("up").disabled = true;
   if (done < 0) { $("bar").removeAttribute("value"); $("jobinfo").textContent = info || ""; return; }
   $("bar").value = done;
   $("jobinfo").textContent = `${Math.floor(done * 100)}%${info ? " · " + info : ""}${left(step, done)}`;
@@ -99,27 +147,43 @@ async function refresh(keep) {
   if (busy) return;
   let s;
   try { s = await (await call("GET", "api/state")).json(); } catch (e) { return say(e.message); }
-  const pick = $("dev").value;
-  $("dev").replaceChildren(...s.devices.map(d => new Option(d.name, d.id)));
-  if (s.devices.some(d => d.id === pick)) $("dev").value = pick;
+  draw("dev", s.devices.map(d => [d.id, d.name]), () => {
+    const pick = $("dev").value;
+    return s.devices.map(d => new Option(d.name, d.id, false, d.id === pick));
+  });
   $("stop").disabled = !s.devices.length;
-  $("loops").replaceChildren(...s.loops.map(l => {
-    const li = document.createElement("li"), name = document.createElement("span"), a = document.createElement("a");
-    name.textContent = `${l.name} (${Math.round(l.seconds)} s)`;
+  const on = l => s.devices.filter(d => ["playing", "buffering", "paused"].includes(d.state) &&
+    (d.content || "").endsWith(`/hls/${l.id}/live.m3u8`)).map(d => d.name).join(", ");
+  draw("loops", [s.loops, s.devices.length > 0, s.loops.map(on)], () => s.loops.map(l => {
+    const a = document.createElement("a");
     if (l.url) { a.href = l.url; a.textContent = "Stream URL"; }
     const play = button("Play", () => act("Starting…", async () => {
       await call("POST", "api/play", JSON.stringify({device: $("dev").value, loop: l.id}));
       return `Sent ${l.name} to the TV.`;
     }));
+    play.className = "main";
     play.disabled = !s.devices.length || !l.url;
-    li.append(name, play, a, button("Delete", () => confirm(`Delete ${l.name}?` + (l.source ? ` This also deletes "${l.source}" from your media folder.` : "")) &&
-      act("Deleting…", async () => { await call("DELETE", "api/loops/" + l.id); })));
-    return li;
+    const del = button("Delete", () => confirm(`Delete ${l.name}?` + (l.source ? ` This also deletes "${l.source}" from your media folder.` : "")) &&
+      act("Deleting…", async () => { await call("DELETE", "api/loops/" + l.id); }));
+    return card(`api/loops/${l.id}/poster`, l.name, `${Math.round(l.seconds)} s loop`, on(l) && `Playing on ${on(l)}`, [play, del, a]);
+  }));
+  const offer = (s.starter || []).filter(c => !s.loops.some(l => l.starter === c.id));
+  $("pack").hidden = !offer.length;
+  draw("starter", offer, () => offer.map(c => {
+    const add = button("Add", async () => {
+      if (locked) return;
+      pace = {};
+      showJob(`Downloading: ${c.name}`, "Downloading", -1);
+      try { await call("POST", "api/starter/" + c.id); watch(); } catch (e) { showJob(`Failed: ${e.message}`); }
+    });
+    add.className = "main";
+    add.disabled = locked;
+    return card(`api/starter/${c.id}/poster`, c.name, `${Math.round(c.seconds)} s loop · ${Math.max(1, Math.round(c.bytes / 1e6))} MB · ${c.credit} · ${c.licence}`, "", [add]);
   }));
   if (s.job) watch();
   else if (s.job_error && !uploading) showJob(`Failed: ${s.job_error}`);
   if (s.warning) say(s.warning);
-  else if (!keep) say(s.loops.length ? "" : "No loops yet. Add one below.");
+  else if (!keep) say(s.loops.length ? "" : "No loops yet. Add your first one below.");
 }
 $("stop").onclick = () => act("Stopping…", async () => {
   await call("POST", "api/stop", JSON.stringify({device: $("dev").value})); return "Stopped."; });

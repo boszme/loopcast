@@ -3,7 +3,8 @@ WORKDIR /src
 COPY go.mod ./
 COPY cmd ./cmd
 COPY internal ./internal
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /loopcast ./cmd/loopcast
+ARG BUILD_VERSION=development
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=$BUILD_VERSION" -o /loopcast ./cmd/loopcast
 
 FROM alpine:3.25
 # The upgrade picks up security fixes that are newer than the base image. The

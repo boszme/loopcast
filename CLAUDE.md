@@ -20,4 +20,4 @@ Go service that turns short clips into endless HLS and casts them. Read `docs/AR
 
 ## Not yet verified
 
-It runs as a Home Assistant app on an Odroid N2+ and casts to a Chromecast, with its AppArmor profile. CI runs the `amd64` container with the same profile. Runs of many hours and Apple TV are untried. Don't describe them as working until they have been tried.
+It runs as a Home Assistant app on an Odroid N2+ and casts to a Chromecast with Google TV (4K), with its AppArmor profile. One overnight run (0.5.0) looked fine. CI runs the `amd64` container with the same profile. Not tried: Apple TV, other Chromecast models, and more than one TV at once. Don't describe them as working until they have been tried.

@@ -1,0 +1,42 @@
+[
+  {
+    "id": "fireplace",
+    "name": "Fireplace",
+    "seconds": 37.3,
+    "bytes": 44348128,
+    "sha256": "aeb1010a9884760563f640576a33a94463501c216453b2a56e171794431582c0",
+    "url": "https://github.com/boszme/loopcast/releases/download/starter-1/fireplace.mp4",
+    "licence": "CC0 1.0",
+    "credit": "Generated with Google Gemini, looped with Claude"
+  },
+  {
+    "id": "rain",
+    "name": "Rain on the window",
+    "seconds": 34.7,
+    "bytes": 17109131,
+    "sha256": "a28e48e83c00069310a55500fb2a9a743abaaf0b08c146bc8abca98a19fd7876",
+    "url": "https://github.com/boszme/loopcast/releases/download/starter-1/rain.mp4",
+    "licence": "CC0 1.0",
+    "credit": "Generated with Google Gemini, looped with Claude"
+  },
+  {
+    "id": "aurora",
+    "name": "Northern lights",
+    "seconds": 32.0,
+    "bytes": 11927844,
+    "sha256": "6323d8ec6397751ada9f32920fcfafb4dad42ae15e605cbc54f88f7fceda03ef",
+    "url": "https://github.com/boszme/loopcast/releases/download/starter-1/aurora.mp4",
+    "licence": "CC0 1.0",
+    "credit": "Generated with Google Gemini, looped with Claude"
+  },
+  {
+    "id": "aquarium",
+    "name": "Aquarium",
+    "seconds": 34.7,
+    "bytes": 40547862,
+    "sha256": "9ca324e71f3b9d78e1e1b77c1adfede874fd83af3e9111b10ce4eb8a212baed7",
+    "url": "https://github.com/boszme/loopcast/releases/download/starter-1/aquarium.mp4",
+    "licence": "CC0 1.0",
+    "credit": "Generated with Google Gemini, looped with Claude"
+  }
+]

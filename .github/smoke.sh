@@ -41,6 +41,8 @@ docker run --rm -i --entrypoint ffprobe "$image" -v error -show_entries stream=c
 cmp "$work/clip.mkv" "$work/loopcast/smoke.mkv" # the original, where people can find it
 
 id=$(curl -fsS "$admin/api/state" | jq -er '.loops[0].id')
+curl -fsS "$admin/api/loops/$id/poster" >"$work/poster.jpg"
+[ -s "$work/poster.jpg" ]
 curl -fsS -X DELETE "$admin/api/loops/$id"
 [ ! -e "$work/loopcast/smoke.mkv" ]
 docker restart loopcast-smoke >/dev/null # needs signals to get through

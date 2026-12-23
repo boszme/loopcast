@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.7.0 - 2026-12-23
+
+### Added
+
+- Starter loops: a fireplace, rain on a window, northern lights and an aquarium, which you can add with one press. They are downloaded only when you add them.
+- Every loop shows a picture, and which TV it is playing on.
+- The app's log shows what happens: clips being added, plays and stops, which players fetch a stream and for how long, and problems.
+
+### Changed
+
+- The page has a new look.
+
+## 0.6.0 - 2026-12-23
+
+### Added
+
+- Optional: a loop starts again by itself after the Chromecast or Home Assistant was restarted, for example by an update or a power cut. It does not if someone stopped it, if another app is playing, or if the break was longer than 15 minutes. Off by default: turn on **Resume after a restart** in the app's configuration, where you can also change that time.
+
 ## 0.5.0 - 2026-12-23
 
 ### Added
