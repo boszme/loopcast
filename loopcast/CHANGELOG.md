@@ -6,6 +6,7 @@
 
 - Starter loops: a fireplace, rain on a window, northern lights and an aquarium, which you can add with one press. They are downloaded only when you add them.
 - Every loop shows a picture, and which TV it is playing on.
+- The app's log shows what happens: clips being added, plays and stops, which players fetch a stream and for how long, and problems.
 
 ### Changed
 

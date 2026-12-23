@@ -5,9 +5,8 @@
 3. **Everyday use.** Import clips already in `/media`.
 4. **Home Assistant's own UI.** Start loops from dashboards and automations, with a dropdown for each TV: through MQTT, or through our own integration.
 5. **Several TVs.** Different TVs can already play different loops, started one at a time. Missing: starting and stopping several at once, a clear overview of what plays where, and a test with more than one real TV.
-6. **More logging.** Log plays, stops, uploads, downloads and which TVs fetch a stream, so that a problem can be understood from the app's log alone.
-7. **More polished docs.** Screenshots, a short demo video and troubleshooting.
-8. **Optional: native Chromecast sender**, for use without Home Assistant.
+6. **More polished docs.** Screenshots, a short demo video and troubleshooting.
+7. **Optional: native Chromecast sender**, for use without Home Assistant.
 
 ## Open questions
 

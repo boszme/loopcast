@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"runtime"
 	"strconv"
 	"time"
 
@@ -20,6 +21,9 @@ import (
 	"loopcast/internal/target"
 	"loopcast/internal/web"
 )
+
+// version is set by the image build.
+var version = "development"
 
 func env(key, def string) string {
 	if v := os.Getenv(key); v != "" {
@@ -56,10 +60,17 @@ func resumeWithin(optionsFile string) (time.Duration, error) {
 }
 
 func run() error {
-	lib, err := library.Open(env("LOOPCAST_DATA", "/data/loops"))
+	data := env("LOOPCAST_DATA", "/data/loops")
+	slog.Info("starting Loopcast", "version", version, "system", runtime.GOARCH, "data", data)
+	lib, err := library.Open(data)
 	if err != nil {
 		return err
 	}
+	loops, err := lib.List()
+	if err != nil {
+		return err
+	}
+	slog.Info("found clips", "count", len(loops))
 	s := &web.Server{Lib: lib, MaxUpload: 4 << 30, Starter: starter.Clips()}
 	go s.MakePosters(context.Background())
 
@@ -83,7 +94,18 @@ func run() error {
 		if s.Keeper, err = keeper.Open(lib.StateFile(), within, s.Backend, s.Stream); err != nil {
 			return err
 		}
+		slog.Info("resuming after a restart", "on", within > 0, "within", within)
 		go s.Keeper.Run(context.Background())
+	}
+
+	if s.MediaURL != nil {
+		go func() {
+			if url, err := s.MediaURL(context.Background()); err != nil {
+				slog.Warn("no address for TVs yet", "err", err)
+			} else {
+				slog.Info("TVs fetch videos from", "url", url)
+			}
+		}()
 	}
 
 	errc := make(chan error, 2)

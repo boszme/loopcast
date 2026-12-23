@@ -20,3 +20,11 @@ Home Assistant's backups contain them only if you include the media folder. Unin
 **Permissions:** Loopcast uses the Home Assistant API to list your TVs and start playback,
 and the Supervisor API to find this machine's network address, which the TVs download the video from.
 Port 8098 serves your clips to your local network without a password.
+
+**If something goes wrong,** open the app's **Log** tab. For a loop that doesn't play, look for these lines after you press **Play**:
+
+- `sent to the TV`: Home Assistant accepted the request.
+- `a player started fetching`: a player, normally the TV, reached Loopcast and is loading the video. If this line is missing, the TV probably can't reach port 8098 on your Home Assistant machine.
+- `a player stopped fetching`: it stopped loading, and `after` says how long it had been fetching. `skipped_segments` above 0 means that it missed parts of the video, for example because of weak Wi-Fi.
+
+When you report a problem, include the log. It contains the names of your TVs and clips and addresses in your home network, so remove what you don't want to share.

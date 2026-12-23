@@ -47,6 +47,10 @@ type Server struct {
 	step   string // what is happening to it
 	done   float64
 	jobErr string
+	since  time.Time // when the job began
+	warned string    // the last problem shown on the page
+
+	viewers viewers
 }
 
 // Media is reachable by anything on the LAN, so it is read-only.
@@ -115,6 +119,7 @@ func (s *Server) segment(w http.ResponseWriter, r *http.Request) {
 		fail(w, err)
 		return
 	}
+	s.viewers.saw(r, loop, seq)
 	w.Header().Set("Content-Type", "video/iso.segment")
 	w.Header().Set("Cache-Control", "max-age=300")
 	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(seg))
@@ -166,10 +171,16 @@ func (s *Server) Admin() http.Handler {
 		w.Write(b)
 	})
 	mux.HandleFunc("DELETE /api/loops/{id}", func(w http.ResponseWriter, r *http.Request) {
-		if err := s.Lib.Delete(r.PathValue("id")); err != nil {
+		id, name := r.PathValue("id"), ""
+		if loop, err := s.Lib.Get(id); err == nil {
+			name = loop.Name
+		}
+		if err := s.Lib.Delete(id); err != nil {
+			slog.Error("can't delete", "loop", name, "err", err)
 			http.Error(w, err.Error(), http.StatusNotFound)
 			return
 		}
+		slog.Info("deleted", "loop", name)
 		w.WriteHeader(http.StatusNoContent)
 	})
 	mux.HandleFunc("POST /api/play", s.play)
@@ -250,6 +261,13 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if warn != s.warned && r.Context().Err() == nil { // not when the page was just closed
+		if s.warned = warn; warn != "" {
+			slog.Warn("problem", "text", warn)
+		} else {
+			slog.Info("the problem is solved")
+		}
+	}
 	reply(w, map[string]any{"loops": items, "devices": devices, "warning": warn, "job": s.job, "job_error": s.jobErr, "starter": s.Starter})
 }
 
@@ -265,6 +283,7 @@ func (s *Server) play(w http.ResponseWriter, r *http.Request) {
 	}
 	devices, err := s.Backend.Devices(r.Context())
 	if err != nil {
+		slog.Error("can't list the TVs", "err", err)
 		http.Error(w, err.Error(), http.StatusBadGateway)
 		return
 	}
@@ -272,15 +291,23 @@ func (s *Server) play(w http.ResponseWriter, r *http.Request) {
 		if d.ID != q.Device {
 			continue
 		}
+		action, name := "stop", ""
 		if strings.HasSuffix(r.URL.Path, "/stop") {
 			err = s.Keeper.Stop(r.Context(), d)
 		} else {
+			action, name = "play", q.Loop
+			if loop, err := s.Lib.Get(q.Loop); err == nil {
+				name = loop.Name
+			}
 			err = s.Keeper.Play(r.Context(), d, q.Loop)
 		}
+		log := slog.With("action", action, "tv", d.Name, "device", d.ID, "state_before", d.State, "loop", name)
 		if err != nil {
+			log.Error("the TV request failed", "err", err)
 			http.Error(w, err.Error(), http.StatusBadGateway)
 			return
 		}
+		log.Info("sent to the TV")
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
@@ -296,24 +323,31 @@ func (s *Server) begin(name, step string) bool {
 	if s.job != "" {
 		return false
 	}
-	s.job, s.step, s.done, s.jobErr = name, step, ingest.Unknown, ""
+	s.job, s.step, s.done, s.jobErr, s.since = name, step, ingest.Unknown, "", time.Now()
+	slog.Info("new clip", "name", name, "step", step)
 	return true
 }
 
 func (s *Server) progress(step string, done float64) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if step != s.step {
+		slog.Info("new clip", "name", s.job, "step", step)
+	}
 	s.step, s.done = step, done
 }
 
 func (s *Server) end(name string, err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.job, s.step = "", ""
+	took := time.Since(s.since).Round(time.Second)
 	if err != nil {
-		slog.Error("ingest failed", "name", name, "err", err)
+		slog.Error("the clip failed", "name", name, "step", s.step, "after", took, "err", err)
 		s.jobErr = name + ": " + err.Error()
+	} else {
+		slog.Info("the clip is ready", "name", name, "after", took)
 	}
+	s.job, s.step = "", ""
 }
 
 const busy = "another video is still being prepared"
