@@ -1,1 +1,52 @@
-[]
+[
+  {
+    "id": "fireplace",
+    "name": "Fireplace",
+    "seconds": 38.4,
+    "bytes": 23005401,
+    "sha256": "97f97d128e8663fefd1a594352ad68f7d7ef96c83d74b0ec2e7434e0c525ecb0",
+    "url": "https://github.com/boszme/loopcast/releases/download/starter-1/fireplace.mp4",
+    "licence": "CC0 1.0",
+    "credit": "Made with code by Claude, for Loopcast"
+  },
+  {
+    "id": "snowfall",
+    "name": "Snowfall",
+    "seconds": 38.4,
+    "bytes": 30018390,
+    "sha256": "395319a4ee048d9e7500fa14937679ff375a9af64ed677d0382d3aeb4896aca5",
+    "url": "https://github.com/boszme/loopcast/releases/download/starter-1/snowfall.mp4",
+    "licence": "CC0 1.0",
+    "credit": "Made with code by Claude, for Loopcast"
+  },
+  {
+    "id": "rain",
+    "name": "Rain on the window",
+    "seconds": 38.4,
+    "bytes": 26808758,
+    "sha256": "b532dca617d4aaf15c0d4ff65ffdeb5644af3b5e2a1680eec414363dbadddc80",
+    "url": "https://github.com/boszme/loopcast/releases/download/starter-1/rain.mp4",
+    "licence": "CC0 1.0",
+    "credit": "Made with code by Claude, for Loopcast"
+  },
+  {
+    "id": "aurora",
+    "name": "Northern lights",
+    "seconds": 38.4,
+    "bytes": 11967241,
+    "sha256": "7fdc342c77bb5f01025f8239a43de4ff2810fa92c6670cd1b56552a6809af90a",
+    "url": "https://github.com/boszme/loopcast/releases/download/starter-1/aurora.mp4",
+    "licence": "CC0 1.0",
+    "credit": "Made with code by Claude, for Loopcast"
+  },
+  {
+    "id": "lava-lamp",
+    "name": "Lava lamp",
+    "seconds": 38.4,
+    "bytes": 9763873,
+    "sha256": "34532a7c12b51997399c1d8a61fd86724aa1bf825a7c7493e24a92318dae5cfa",
+    "url": "https://github.com/boszme/loopcast/releases/download/starter-1/lava-lamp.mp4",
+    "licence": "CC0 1.0",
+    "credit": "Made with code by Claude, for Loopcast"
+  }
+]
