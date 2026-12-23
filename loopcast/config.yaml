@@ -1,5 +1,5 @@
 name: Loopcast
-version: "0.7.2"
+version: "0.7.3"
 slug: loopcast
 url: https://github.com/boszme/loopcast
 description: Play short video clips as endless, gapless loops on your TVs
@@ -19,7 +19,7 @@ environment:
 ingress: true
 ingress_port: 8099
 ingress_stream: true # otherwise the Supervisor rejects uploads over 16 MB
-panel_icon: mdi:fireplace
+panel_icon: mdi:fire-circle # the closest to our logo; the sidebar takes only icon names, not images
 panel_title: Loopcast
 ports:
   8098/tcp: 8098

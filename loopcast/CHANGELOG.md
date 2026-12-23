@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.3 - 2026-12-23
+
+### Changed
+
+- The sidebar icon is a flame in a circle, like the logo.
+
 ## 0.7.2 - 2026-12-23
 
 ### Changed
