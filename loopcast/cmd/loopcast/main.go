@@ -15,6 +15,7 @@ import (
 
 	"loopcast/internal/keeper"
 	"loopcast/internal/library"
+	"loopcast/internal/starter"
 	"loopcast/internal/supervisor"
 	"loopcast/internal/target"
 	"loopcast/internal/web"
@@ -59,7 +60,8 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	s := &web.Server{Lib: lib, MaxUpload: 4 << 30}
+	s := &web.Server{Lib: lib, MaxUpload: 4 << 30, Starter: starter.Clips()}
+	go s.MakePosters(context.Background())
 
 	if tok := os.Getenv("SUPERVISOR_TOKEN"); tok != "" {
 		s.Backend = target.NewHomeAssistant("http://supervisor/core", tok)

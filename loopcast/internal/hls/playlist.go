@@ -11,10 +11,11 @@ import (
 type Loop struct {
 	ID        string    `json:"id"`
 	Name      string    `json:"name"`
-	Epoch     time.Time `json:"epoch"`            // time zero of the endless stream; never changes
-	LoopTicks uint64    `json:"loop_ticks"`       // length of one pass at SampleRate
-	Segments  []float64 `json:"segments"`         // seconds; the last one ends at LoopTicks
-	Source    string    `json:"source,omitempty"` // file name of the original video, if it was kept
+	Epoch     time.Time `json:"epoch"`             // time zero of the endless stream; never changes
+	LoopTicks uint64    `json:"loop_ticks"`        // length of one pass at SampleRate
+	Segments  []float64 `json:"segments"`          // seconds; the last one ends at LoopTicks
+	Source    string    `json:"source,omitempty"`  // file name of the original video, if it was kept
+	Starter   string    `json:"starter,omitempty"` // ID of the starter clip it was made from
 }
 
 const (

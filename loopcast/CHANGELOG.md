@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.0 - Unreleased
+
+### Added
+
+- Starter loops: ready-made clips that you can add with one press. They are downloaded only when you add them.
+- Every loop shows a picture, and which TV it is playing on.
+
+### Changed
+
+- The page has a new look.
+
 ## 0.6.0 - 2026-12-23
 
 ### Added

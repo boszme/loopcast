@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -25,6 +26,7 @@ import (
 	"loopcast/internal/ingest"
 	"loopcast/internal/keeper"
 	"loopcast/internal/library"
+	"loopcast/internal/starter"
 	"loopcast/internal/target"
 )
 
@@ -38,6 +40,7 @@ type Server struct {
 	MediaURL  func(context.Context) (string, error) // base URL the TVs can reach
 	AllowFrom string                                // if set, the only remote IP allowed to use the UI
 	MaxUpload int64
+	Starter   []starter.Clip // clips to offer for download
 
 	mu     sync.Mutex
 	job    string // name being uploaded or packaged
@@ -142,6 +145,26 @@ func (s *Server) Admin() http.Handler {
 		reply(w, map[string]any{"name": s.job, "step": s.step, "done": s.done, "error": s.jobErr})
 	})
 	mux.HandleFunc("POST /api/loops", s.upload)
+	mux.HandleFunc("GET /api/loops/{id}/poster", func(w http.ResponseWriter, r *http.Request) {
+		dir, err := s.Lib.Path(r.PathValue("id"))
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Cache-Control", "private, max-age=3600")
+		http.ServeFile(w, r, filepath.Join(dir, ingest.Poster))
+	})
+	mux.HandleFunc("POST /api/starter/{id}", s.addStarter)
+	mux.HandleFunc("GET /api/starter/{id}/poster", func(w http.ResponseWriter, r *http.Request) {
+		b, err := starter.Poster(r.PathValue("id"))
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "image/jpeg")
+		w.Header().Set("Cache-Control", "private, max-age=3600")
+		w.Write(b)
+	})
 	mux.HandleFunc("DELETE /api/loops/{id}", func(w http.ResponseWriter, r *http.Request) {
 		if err := s.Lib.Delete(r.PathValue("id")); err != nil {
 			http.Error(w, err.Error(), http.StatusNotFound)
@@ -200,6 +223,7 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 		Seconds float64 `json:"seconds"`
 		URL     string  `json:"url"`
 		Source  string  `json:"source"`
+		Starter string  `json:"starter"`
 	}
 	loops, err := s.Lib.List()
 	if err != nil {
@@ -213,7 +237,7 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 		if mediaErr == nil {
 			url = streamURL(media, l.ID)
 		}
-		items = append(items, item{l.ID, l.Name, float64(l.LoopTicks) / hls.SampleRate, url, l.Source})
+		items = append(items, item{l.ID, l.Name, float64(l.LoopTicks) / hls.SampleRate, url, l.Source, l.Starter})
 	}
 	devices, warn := []target.Device{}, ""
 	if s.Backend == nil {
@@ -226,7 +250,7 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	reply(w, map[string]any{"loops": items, "devices": devices, "warning": warn, "job": s.job, "job_error": s.jobErr})
+	reply(w, map[string]any{"loops": items, "devices": devices, "warning": warn, "job": s.job, "job_error": s.jobErr, "starter": s.Starter})
 }
 
 func (s *Server) play(w http.ResponseWriter, r *http.Request) {
@@ -265,6 +289,35 @@ func (s *Server) play(w http.ResponseWriter, r *http.Request) {
 
 var extRE = regexp.MustCompile(`\.[A-Za-z0-9]{1,5}$`)
 
+// begin claims the one place for preparing a clip. The caller must end it.
+func (s *Server) begin(name, step string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.job != "" {
+		return false
+	}
+	s.job, s.step, s.done, s.jobErr = name, step, ingest.Unknown, ""
+	return true
+}
+
+func (s *Server) progress(step string, done float64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.step, s.done = step, done
+}
+
+func (s *Server) end(name string, err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.job, s.step = "", ""
+	if err != nil {
+		slog.Error("ingest failed", "name", name, "err", err)
+		s.jobErr = name + ": " + err.Error()
+	}
+}
+
+const busy = "another video is still being prepared"
+
 // upload stores the request body, then packages it in the background, one at a time.
 func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 	file := strings.TrimSpace(r.URL.Query().Get("name")) // such as "Fireplace.mp4"
@@ -273,22 +326,9 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "give the loop a name", http.StatusBadRequest)
 		return
 	}
-	s.mu.Lock()
-	if s.job != "" {
-		s.mu.Unlock()
-		http.Error(w, "another video is still being prepared", http.StatusConflict)
+	if !s.begin(name, "Uploading") {
+		http.Error(w, busy, http.StatusConflict)
 		return
-	}
-	s.job, s.step, s.done, s.jobErr = name, "Uploading", ingest.Unknown, ""
-	s.mu.Unlock()
-	done := func(err error) {
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		s.job, s.step = "", ""
-		if err != nil {
-			slog.Error("ingest failed", "name", name, "err", err)
-			s.jobErr = name + ": " + err.Error()
-		}
 	}
 	work, err := s.Lib.WorkDir()
 	if err == nil {
@@ -296,28 +336,79 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		os.RemoveAll(work)
-		done(err)
+		s.end(name, err)
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	progress := func(step string, done float64) {
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		s.step, s.done = step, done
+	go func() { s.end(name, s.prepare(work, name, file, "")) }()
+	w.WriteHeader(http.StatusAccepted)
+}
+
+// addStarter downloads a starter clip, then packages it like an upload.
+func (s *Server) addStarter(w http.ResponseWriter, r *http.Request) {
+	i := slices.IndexFunc(s.Starter, func(c starter.Clip) bool { return c.ID == r.PathValue("id") })
+	if i < 0 {
+		http.NotFound(w, r)
+		return
+	}
+	c := s.Starter[i]
+	if !s.begin(c.Name, "Downloading") {
+		http.Error(w, busy, http.StatusConflict)
+		return
 	}
 	go func() {
-		defer os.RemoveAll(work) // a no-op once Add has moved it
-		src := filepath.Join(work, "source")
-		loop, err := ingest.Package(context.Background(), src, work, strings.ToLower(rand.Text())[:16], name, progress)
+		work, err := s.Lib.WorkDir()
 		if err == nil {
-			err = os.Chmod(work, 0o755)
+			err = starter.Download(context.Background(), http.DefaultClient, c, filepath.Join(work, "source"),
+				func(done float64) { s.progress("Downloading", done) })
 		}
 		if err == nil {
-			err = s.Lib.Add(work, loop, src, file)
+			err = s.prepare(work, c.Name, c.Name+".mp4", c.ID)
+		} else {
+			os.RemoveAll(work)
 		}
-		done(err)
+		s.end(c.Name, err)
 	}()
 	w.WriteHeader(http.StatusAccepted)
+}
+
+// prepare packages work/source, and adds it to the library under the given names.
+func (s *Server) prepare(work, name, file, starterID string) error {
+	defer os.RemoveAll(work) // a no-op once Add has moved it
+	ctx, src := context.Background(), filepath.Join(work, "source")
+	loop, err := ingest.Package(ctx, src, work, strings.ToLower(rand.Text())[:16], name, s.progress)
+	if err != nil {
+		return err
+	}
+	loop.Starter = starterID
+	if err := ingest.MakePoster(ctx, work); err != nil {
+		slog.Warn("no poster", "name", name, "err", err) // the loop itself is fine
+	}
+	if err := os.Chmod(work, 0o755); err != nil {
+		return err
+	}
+	return s.Lib.Add(work, loop, src, file)
+}
+
+// MakePosters adds the pictures that loops from before 0.7.0 don't have.
+func (s *Server) MakePosters(ctx context.Context) {
+	loops, err := s.Lib.List()
+	if err != nil {
+		slog.Error("can't make posters", "err", err)
+		return
+	}
+	for _, l := range loops {
+		dir, err := s.Lib.Path(l.ID)
+		if err != nil {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(dir, ingest.Poster)); err == nil {
+			continue
+		}
+		if err := ingest.MakePoster(ctx, dir); err != nil {
+			slog.Warn("no poster", "name", l.Name, "err", err)
+		}
+	}
 }
 
 func save(path string, r io.Reader) error {

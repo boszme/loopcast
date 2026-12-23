@@ -192,6 +192,17 @@ func Package(ctx context.Context, src, dir, id, name string, progress Progress) 
 	return &hls.Loop{ID: id, Name: name, Epoch: time.Now().UTC().Truncate(time.Second), LoopTicks: ticks, Segments: segs}, nil
 }
 
+// Poster is the picture of a loop, beside its segments.
+const Poster = "poster.jpg"
+
+// MakePoster takes a picture from the packaged video, so it also works for loops
+// whose original wasn't kept.
+func MakePoster(ctx context.Context, dir string) error {
+	src := "concat:" + filepath.Join(dir, "init.mp4") + "|" + filepath.Join(dir, "seg-0.m4s")
+	return ffmpeg(ctx, "-i", src, "-an", "-vf", "thumbnail=30,scale=640:360:force_original_aspect_ratio=increase,crop=640:360",
+		"-frames:v", "1", "-update", "1", "-q:v", "4", filepath.Join(dir, Poster))
+}
+
 // inspect measures the video from its frames, because container durations can be
 // off by a frame, and reports whether it can be segmented without re-encoding.
 func inspect(ctx context.Context, src string) (dur float64, clean bool, err error) {

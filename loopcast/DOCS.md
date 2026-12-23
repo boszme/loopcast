@@ -1,12 +1,14 @@
 # Loopcast
 
 1. Start the app and open its web UI.
-2. Upload a clip and wait while it is prepared.
+2. Add a starter loop if any are offered, or upload your own clip, and wait while it is prepared.
 3. Choose a TV and press **Play**.
 
 You don't need to configure anything first. TVs must already be set up in Home Assistant, for example with the Google Cast integration.
 
 The clip should already loop cleanly. Loopcast removes the player's restart gap; it does not hide a visible jump in the clip itself.
+
+**Starter loops:** these are downloaded from GitHub, and only when you press **Add**. Loopcast checks that each file is the expected one. Who made it and its licence are shown below its name.
 
 **Resuming:** Loopcast can start a loop again by itself after a Chromecast or Home Assistant was restarted. This is off by default. To use it, turn on **Resume after a restart** in the **Configuration** tab and restart Loopcast.
 It then resumes within about a minute, but leaves the TV alone if you stopped the loop, if another app is playing, or if the break was longer than 15 minutes, which you can change. To see what it decided, look in the app's log.

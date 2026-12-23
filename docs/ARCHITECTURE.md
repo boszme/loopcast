@@ -23,6 +23,7 @@ flowchart LR
 |---|---|
 | `internal/ingest` | Packages an upload into `init.mp4` and `seg-N.m4s` |
 | `internal/library` | The original videos, plus `.streams/<id>/` with the segments and `loop.json` of each loop. In Home Assistant: `/media/loopcast` |
+| `internal/starter` | List and posters of the starter clips; downloads one when asked. See [STARTER_PACK.md](STARTER_PACK.md) |
 | `internal/hls` | Live playlist from the clock; shifts segment timestamps |
 | `internal/target` | `Backend` interface and the Home Assistant implementation |
 | `internal/keeper` | Optional: remembers what is playing, and resumes it after a restart |
