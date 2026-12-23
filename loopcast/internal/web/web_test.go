@@ -288,3 +288,37 @@ func TestIconIsTheApps(t *testing.T) {
 		t.Errorf("status %d; copy loopcast/icon.png to internal/web", w.Code)
 	}
 }
+
+func TestIntegrationKey(t *testing.T) {
+	lib, err := library.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		from, key, auth, method, path string
+		allowed                       bool
+	}{
+		{"172.30.32.2", "k", "", "GET", "/api/state", true},
+		{"172.30.32.1", "k", "", "GET", "/api/state", false},
+		{"172.30.32.1", "k", "Bearer k", "GET", "/api/state", true},
+		{"172.30.32.1", "k", "Bearer k", "POST", "/api/play", true},
+		{"172.30.32.1", "k", "Bearer k", "POST", "/api/stop", true},
+		{"172.30.32.1", "k", "Bearer wrong", "GET", "/api/state", false},
+		{"172.30.32.1", "", "Bearer ", "GET", "/api/state", false},
+		{"172.30.32.1", "k", "Bearer k", "DELETE", "/api/loops/abcdefgh", false},
+		{"172.30.32.1", "k", "Bearer k", "POST", "/api/loops", false},
+		{"172.30.32.1", "k", "Bearer k", "GET", "/", false},
+	} {
+		s := &Server{Lib: lib, AllowFrom: "172.30.32.2", Key: c.key}
+		r := httptest.NewRequest(c.method, c.path, strings.NewReader("{}"))
+		r.RemoteAddr = c.from + ":1234"
+		if c.auth != "" {
+			r.Header.Set("Authorization", c.auth)
+		}
+		w := httptest.NewRecorder()
+		s.Admin().ServeHTTP(w, r)
+		if (w.Code != http.StatusForbidden) != c.allowed {
+			t.Errorf("%+v: %d", c, w.Code)
+		}
+	}
+}

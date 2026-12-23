@@ -9,3 +9,8 @@ configuration:
     description: >-
       In minutes. After a longer break the TV is left alone, so that it doesn't
       start playing hours later when nobody expects it.
+  integration:
+    name: Connect the Loopcast integration
+    description: >-
+      Turn this on after installing the Loopcast integration. It adds a dropdown
+      with your loops to each TV, for dashboards and automations.

@@ -27,7 +27,7 @@ flowchart LR
 | `internal/hls` | Live playlist from the clock; shifts segment timestamps |
 | `internal/target` | `Backend` interface and the Home Assistant implementation |
 | `internal/keeper` | Optional: remembers what is playing, and resumes it after a restart |
-| `internal/supervisor` | Finds the LAN address of the media server |
+| `internal/supervisor` | Finds the LAN address of the media server; announces the app to the integration |
 | `internal/web` | Media server (8098) and admin UI (8099) |
 
 ## How the endless stream works
@@ -57,8 +57,11 @@ Clips longer than 10 minutes have their audio trimmed or padded by up to 11 ms i
 |---|---|---|
 | 8098 | TVs | Read-only, no login, CORS open (the Cast receiver is a web page) |
 | 8099 | You | As a Home Assistant app: only the ingress proxy, which has already signed you in. Standalone: no login, so bind it to localhost or put a proxy in front |
+| 8099 | The integration, if turned on | With its key, from any address on the internal network: only `GET /api/state`, `POST /api/play` and `POST /api/stop` |
 
 As a Home Assistant app, Loopcast asks the Supervisor which address the TVs can reach: the primary interface's IPv4 address from `/network/info`, and the published port from `/addons/self/info`. The answer is cached for a minute. Standalone, set `LOOPCAST_MEDIA_URL`, because a plain container can't tell.
+
+The [Loopcast integration](https://github.com/boszme/loopcast-integration) runs inside Home Assistant. When it is turned on in the settings, the app makes a key, keeps it in `/data/integration.json`, and sends its address and the key to Home Assistant through the Supervisor's `/discovery`. Turning it off takes the announcement back and deletes the key. It is off by default because Home Assistant logs an error for an announcement that no integration handles. See [ADR 3](adr/0003-integration.md).
 
 `homeassistant_api` makes the app act as a Home Assistant administrator. Loopcast uses it for three things: listing players and what they are doing, starting and stopping. `hassio_api` has the default role, which can only read `/info` endpoints.
 

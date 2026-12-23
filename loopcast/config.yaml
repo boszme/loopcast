@@ -1,5 +1,5 @@
 name: Loopcast
-version: "0.7.3"
+version: "0.8.0"
 slug: loopcast
 url: https://github.com/boszme/loopcast
 description: Play short video clips as endless, gapless loops on your TVs
@@ -16,6 +16,8 @@ map:
     read_only: false
 environment:
   LOOPCAST_DATA: /media/loopcast # not /data, which is part of every backup of the app
+discovery:
+  - loopcast # our integration, which people install separately
 ingress: true
 ingress_port: 8099
 ingress_stream: true # otherwise the Supervisor rejects uploads over 16 MB
@@ -29,6 +31,8 @@ watchdog: http://[HOST]:[PORT:8098]/healthz
 options:
   resume: false # a TV that starts by itself should be the owner's choice
   resume_minutes: 15
+  integration: false # without the integration, Home Assistant logs an error about it at every start
 schema:
   resume: bool
   resume_minutes: int(5,1440)
+  integration: bool

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 - 2026-12-23
+
+### Added
+
+- Support for the new [Loopcast integration](https://github.com/boszme/loopcast-integration), which adds a dropdown with your loops to each TV, for dashboards and automations. It is installed separately and off by default: turn on **Connect the Loopcast integration** in the Configuration tab.
+
 ## 0.7.3 - 2026-12-23
 
 ### Changed
