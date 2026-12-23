@@ -23,11 +23,7 @@ const (
 	sure = 3
 	// How long a TV may take to start a stream.
 	starting = time.Minute
-	// After a longer break, starting by itself would surprise people. It could
-	// even turn on a TV that was switched off for the night.
-	giveUp   = 15 * time.Minute
 	attempts = 3
-	saveSeen = 5 * time.Minute // seldom, to spare SD cards
 )
 
 // The Cast home screen and the player that Home Assistant uses for streams.
@@ -54,13 +50,20 @@ type Keeper struct {
 	path    string
 	now     func() time.Time
 
+	// After a longer break, starting by itself would surprise people. It could
+	// even turn on a TV that was switched off for the night. 0 never resumes.
+	within time.Duration
+
 	mu      sync.Mutex // held during calls to the TV, so that a stop can't be overtaken
 	playing map[string]*entry
 }
 
 // Open reads what was playing when Loopcast stopped.
-func Open(path string, b target.Backend, stream func(context.Context, string) (string, string, error)) (*Keeper, error) {
-	k := &Keeper{backend: b, stream: stream, path: path, now: time.Now, playing: map[string]*entry{}}
+func Open(path string, within time.Duration, b target.Backend, stream func(context.Context, string) (string, string, error)) (*Keeper, error) {
+	k := &Keeper{backend: b, stream: stream, path: path, within: within, now: time.Now, playing: map[string]*entry{}}
+	if within <= 0 {
+		return k, nil
+	}
 	raw, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return k, nil
@@ -102,7 +105,7 @@ func (k *Keeper) Play(ctx context.Context, d target.Device, loop string) error {
 	if err := k.start(ctx, d, loop); err != nil {
 		return err
 	}
-	if d.Kind == "chromecast" {
+	if d.Kind == "chromecast" && k.within > 0 {
 		now := k.now()
 		k.playing[d.ID] = &entry{Loop: loop, Seen: now, saved: now, busy: now.Add(starting)}
 		k.save()
@@ -182,7 +185,7 @@ func (k *Keeper) check(ctx context.Context) {
 	}
 	now := k.now()
 	for id, e := range k.playing {
-		if e.lost && now.Sub(e.Seen) > giveUp {
+		if e.lost && now.Sub(e.Seen) > k.within {
 			k.forget(id, "gone for too long")
 		}
 	}
@@ -206,7 +209,7 @@ func (k *Keeper) check(ctx context.Context) {
 			e.lost = true
 		case r == ours:
 			e.Seen, e.lost, e.tries, e.busy = now, false, 0, time.Time{}
-			if now.Sub(e.saved) >= saveSeen {
+			if now.Sub(e.saved) >= k.within/3 { // seldom, to spare SD cards
 				e.saved = now
 				k.save()
 			}

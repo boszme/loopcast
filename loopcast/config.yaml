@@ -26,3 +26,9 @@ ports:
 ports_description:
   8098/tcp: Video streams (TVs fetch from here)
 watchdog: http://[HOST]:[PORT:8098]/healthz
+options:
+  resume: true
+  resume_minutes: 15
+schema:
+  resume: bool
+  resume_minutes: int(5,1440)

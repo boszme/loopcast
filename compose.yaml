@@ -6,6 +6,7 @@ services:
     environment:
       LOOPCAST_MEDIA_URL: http://192.168.1.50:8098 # this machine's LAN address
       HA_URL: http://192.168.1.50:8123
+      # LOOPCAST_RESUME_MINUTES: 15 # longest break to resume a loop after; 0 turns it off
       HA_TOKEN: ${HA_TOKEN:?create a long-lived access token in Home Assistant}
     ports:
       - "8098:8098"

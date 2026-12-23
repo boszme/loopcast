@@ -151,7 +151,7 @@ func TestPlayAndStop(t *testing.T) {
 	}
 	tv := &fakeTV{}
 	s := &Server{Lib: lib, Backend: tv, MediaURL: func(context.Context) (string, error) { return "http://10.0.0.2:8098", nil }}
-	if s.Keeper, err = keeper.Open(lib.StateFile(), tv, s.Stream); err != nil {
+	if s.Keeper, err = keeper.Open(lib.StateFile(), 15*time.Minute, tv, s.Stream); err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range []struct {

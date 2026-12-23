@@ -3,9 +3,14 @@ package main
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
+	"strconv"
 	"time"
 
 	"loopcast/internal/keeper"
@@ -20,6 +25,32 @@ func env(key, def string) string {
 		return v
 	}
 	return def
+}
+
+// resumeWithin reads how long a break may be for a loop to resume by itself.
+// The Supervisor writes the app's settings to a file; plain Docker uses the
+// environment. 0 turns resuming off.
+func resumeWithin(optionsFile string) (time.Duration, error) {
+	opt := struct {
+		Resume  bool `json:"resume"`
+		Minutes int  `json:"resume_minutes"`
+	}{true, 15}
+	b, err := os.ReadFile(optionsFile)
+	if err == nil {
+		err = json.Unmarshal(b, &opt)
+	}
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return 0, err
+	}
+	if v := os.Getenv("LOOPCAST_RESUME_MINUTES"); v != "" {
+		if opt.Minutes, err = strconv.Atoi(v); err != nil {
+			return 0, fmt.Errorf("LOOPCAST_RESUME_MINUTES: %w", err)
+		}
+	}
+	if !opt.Resume {
+		return 0, nil
+	}
+	return time.Duration(opt.Minutes) * time.Minute, nil
 }
 
 func run() error {
@@ -42,7 +73,11 @@ func run() error {
 	}
 
 	if s.Backend != nil {
-		if s.Keeper, err = keeper.Open(lib.StateFile(), s.Backend, s.Stream); err != nil {
+		within, err := resumeWithin("/data/options.json")
+		if err != nil {
+			return err
+		}
+		if s.Keeper, err = keeper.Open(lib.StateFile(), within, s.Backend, s.Stream); err != nil {
 			return err
 		}
 		go s.Keeper.Run(context.Background())

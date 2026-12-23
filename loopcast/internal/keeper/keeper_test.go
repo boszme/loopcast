@@ -57,7 +57,12 @@ func (f *fake) Stop(context.Context, target.Device) error { f.stops++; f.tv = ho
 
 func (f *fake) open(t *testing.T, path string) *Keeper {
 	t.Helper()
-	k, err := Open(path, f, func(_ context.Context, id string) (string, string, error) {
+	return f.openWithin(t, path, 15*time.Minute)
+}
+
+func (f *fake) openWithin(t *testing.T, path string, within time.Duration) *Keeper {
+	t.Helper()
+	k, err := Open(path, within, f, func(_ context.Context, id string) (string, string, error) {
 		return "http://10.0.0.2:8098/hls/" + id + "/live.m3u8", "Fire", nil
 	})
 	if err != nil {
@@ -174,6 +179,38 @@ func TestDamagedFile(t *testing.T) {
 		f.open(t, path).check(t.Context())
 		if f.plays != 0 {
 			t.Errorf("%q started something", text)
+		}
+	}
+}
+
+func TestWithin(t *testing.T) {
+	for _, c := range []struct {
+		within, away time.Duration
+		want         int
+	}{
+		{0, time.Minute, 0}, // turned off
+		{5 * time.Minute, 4 * time.Minute, 1},
+		{5 * time.Minute, 6 * time.Minute, 0},
+		{24 * time.Hour, 9 * time.Hour, 1},
+	} {
+		f := &fake{now: time.Now()}
+		path := filepath.Join(t.TempDir(), "playing.json")
+		k := f.openWithin(t, path, c.within)
+		if err := k.Play(t.Context(), tv, "abcdefgh"); err != nil {
+			t.Fatal(err)
+		}
+		run := func(state target.Device, d time.Duration) {
+			f.tv = state
+			for end := f.now.Add(d); f.now.Before(end); f.now = f.now.Add(every) {
+				k.check(t.Context())
+			}
+		}
+		run(playing, time.Hour)
+		f.plays = 0
+		run(off, c.away)
+		run(home, 30*time.Second)
+		if f.plays != c.want {
+			t.Errorf("within %v, away %v: resumed %d times, want %d", c.within, c.away, f.plays, c.want)
 		}
 	}
 }

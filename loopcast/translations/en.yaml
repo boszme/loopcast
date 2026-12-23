@@ -1,0 +1,11 @@
+configuration:
+  resume:
+    name: Resume after a restart
+    description: >-
+      Start the loop again by itself after the Chromecast or Home Assistant was
+      restarted. A loop that someone stopped always stays stopped.
+  resume_minutes:
+    name: Longest break to resume after
+    description: >-
+      In minutes. After a longer break the TV is left alone, so that it doesn't
+      start playing hours later when nobody expects it.
