@@ -1,6 +1,6 @@
 # Loopcast
 
-Go service that turns short clips into endless HLS and casts them. Read `docs/ARCHITECTURE.md` before changing `internal/hls` or `internal/ingest`.
+Home Assistant app, written in Go, that turns short clips into endless HLS and casts them to TVs. Running it outside Home Assistant is secondary, mainly for development. Read `docs/ARCHITECTURE.md` before changing `internal/hls` or `internal/ingest`.
 
 ## Commands (run in `loopcast/`)
 

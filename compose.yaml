@@ -1,4 +1,4 @@
-# Standalone use, without the Home Assistant Supervisor.
+# For Home Assistant Container, which has no apps. With Home Assistant OS, install the app instead.
 services:
   loopcast:
     build: ./loopcast
