@@ -1,0 +1,14 @@
+# There are no Go modules to update. Add "gomod" if that changes.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions: # one pull request for all of them
+        patterns: ["*"]
+  - package-ecosystem: docker # Go and Alpine
+    directory: /loopcast
+    schedule:
+      interval: monthly
