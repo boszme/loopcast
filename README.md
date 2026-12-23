@@ -42,6 +42,8 @@ To test a change, copy the folder again and choose **Rebuild** on the app's page
 1. Raise `version` in `loopcast/config.yaml`, describe the changes in `loopcast/CHANGELOG.md`, and push to `main`.
 2. Wait for the tests to pass, then publish a GitHub release whose tag is exactly that version, such as `0.4.0`. This builds, signs and publishes the images. Do it right after pushing, because Home Assistant offers the update as soon as `main` has the new version.
 
+The published image is scanned for known vulnerabilities every week. If that scan fails, a fix is available: release a new version to pick it up.
+
 ## Licence
 
 [MIT](LICENSE). ffmpeg is a separate program with its own licence (GPL as packaged by Alpine).
