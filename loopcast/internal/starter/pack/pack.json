@@ -2,12 +2,42 @@
   {
     "id": "fireplace",
     "name": "Fireplace",
-    "seconds": 38.4,
-    "bytes": 23005401,
-    "sha256": "97f97d128e8663fefd1a594352ad68f7d7ef96c83d74b0ec2e7434e0c525ecb0",
+    "seconds": 37.3,
+    "bytes": 44348128,
+    "sha256": "aeb1010a9884760563f640576a33a94463501c216453b2a56e171794431582c0",
     "url": "https://github.com/boszme/loopcast/releases/download/starter-1/fireplace.mp4",
     "licence": "CC0 1.0",
-    "credit": "Made with code by Claude, for Loopcast"
+    "credit": "Generated with Google Gemini, looped with Claude"
+  },
+  {
+    "id": "rain",
+    "name": "Rain on the window",
+    "seconds": 34.7,
+    "bytes": 17109131,
+    "sha256": "a28e48e83c00069310a55500fb2a9a743abaaf0b08c146bc8abca98a19fd7876",
+    "url": "https://github.com/boszme/loopcast/releases/download/starter-1/rain.mp4",
+    "licence": "CC0 1.0",
+    "credit": "Generated with Google Gemini, looped with Claude"
+  },
+  {
+    "id": "aurora",
+    "name": "Northern lights",
+    "seconds": 32.0,
+    "bytes": 11927844,
+    "sha256": "6323d8ec6397751ada9f32920fcfafb4dad42ae15e605cbc54f88f7fceda03ef",
+    "url": "https://github.com/boszme/loopcast/releases/download/starter-1/aurora.mp4",
+    "licence": "CC0 1.0",
+    "credit": "Generated with Google Gemini, looped with Claude"
+  },
+  {
+    "id": "aquarium",
+    "name": "Aquarium",
+    "seconds": 34.7,
+    "bytes": 40547862,
+    "sha256": "9ca324e71f3b9d78e1e1b77c1adfede874fd83af3e9111b10ce4eb8a212baed7",
+    "url": "https://github.com/boszme/loopcast/releases/download/starter-1/aquarium.mp4",
+    "licence": "CC0 1.0",
+    "credit": "Generated with Google Gemini, looped with Claude"
   },
   {
     "id": "snowfall",
@@ -16,26 +46,6 @@
     "bytes": 30018390,
     "sha256": "395319a4ee048d9e7500fa14937679ff375a9af64ed677d0382d3aeb4896aca5",
     "url": "https://github.com/boszme/loopcast/releases/download/starter-1/snowfall.mp4",
-    "licence": "CC0 1.0",
-    "credit": "Made with code by Claude, for Loopcast"
-  },
-  {
-    "id": "rain",
-    "name": "Rain on the window",
-    "seconds": 38.4,
-    "bytes": 26808758,
-    "sha256": "b532dca617d4aaf15c0d4ff65ffdeb5644af3b5e2a1680eec414363dbadddc80",
-    "url": "https://github.com/boszme/loopcast/releases/download/starter-1/rain.mp4",
-    "licence": "CC0 1.0",
-    "credit": "Made with code by Claude, for Loopcast"
-  },
-  {
-    "id": "aurora",
-    "name": "Northern lights",
-    "seconds": 38.4,
-    "bytes": 11967241,
-    "sha256": "7fdc342c77bb5f01025f8239a43de4ff2810fa92c6670cd1b56552a6809af90a",
-    "url": "https://github.com/boszme/loopcast/releases/download/starter-1/aurora.mp4",
     "licence": "CC0 1.0",
     "credit": "Made with code by Claude, for Loopcast"
   },
