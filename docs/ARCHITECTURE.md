@@ -67,7 +67,6 @@ As a Home Assistant app, Loopcast asks the Supervisor which address the TVs can 
 - Three passes, about 80 days after the epoch: right frame count, even frame spacing, continuous audio.
 - An automated test covers 44.1 kHz audio, B-frames and clips with hidden frames.
 - ffmpeg as a live client, across loop points.
-
 - As a Home Assistant app on an Odroid N2+ (`aarch64`), casting to a Chromecast, with the AppArmor profile.
 - On GitHub, for every pull request: the `amd64` container under its AppArmor profile, from upload to stream (`.github/smoke.sh`).
 

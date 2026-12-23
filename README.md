@@ -1,56 +1,52 @@
-# Loopcast
+# <img src="loopcast/icon.png" alt="" width="40"> Loopcast
 
-Plays short video clips as endless, gapless loops on Chromecast and Apple TV, from a small web UI.
-Runs as a Home Assistant app (formerly "add-on") or as a plain Docker container.
+A Home Assistant app (formerly "add-on") that plays short video clips on your TV as endless loops: a fireplace, an aquarium, or a clip of your own.
 
-**Status: early, but working.** It runs on Home Assistant OS on an Odroid N2+ and has played overnight on a Chromecast with Google TV (4K). Apple TV is untested and known to be blocked on tvOS 26. See [Roadmap](docs/ROADMAP.md).
+Telling a TV to repeat a file leaves a pause at every loop. Loopcast sends one live stream that never ends, so there is no pause.
 
-## Run it locally
+| Fireplace | Rain on the window | Northern lights | Aquarium |
+|---|---|---|---|
+| ![Fireplace](loopcast/internal/starter/pack/fireplace.jpg) | ![Rain on the window](loopcast/internal/starter/pack/rain.jpg) | ![Northern lights](loopcast/internal/starter/pack/aurora.jpg) | ![Aquarium](loopcast/internal/starter/pack/aquarium.jpg) |
 
-Needs Go 1.25+ and ffmpeg 6+.
+These four starter loops can be added with one press.
 
-```sh
-cd loopcast
-go test ./...
-LOOPCAST_DATA=./data LOOPCAST_MEDIA_URL=http://<your-LAN-IP>:8098 go run ./cmd/loopcast
-```
+## Install
 
-Open http://localhost:8099, upload a clip, then open its stream URL in Safari or VLC.
-Add `HA_URL` and `HA_TOKEN` to cast through an existing Home Assistant.
+You need:
 
-## Install in Home Assistant
-
-Needs Home Assistant OS, on `aarch64` or `amd64`. HACS does not install apps.
+- Home Assistant OS on a 64-bit ARM (`aarch64`) or Intel/AMD (`amd64`) machine.
+- A Chromecast that is already set up in Home Assistant, through the Google Cast integration.
 
 [![Add this repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fboszme%2Floopcast)
 
-Or add `https://github.com/boszme/loopcast` under Settings → Apps → App store → ⋮ → **Repositories**. Then install Loopcast from the store, start it and open its web UI. No setup is needed; see [the app's own instructions](loopcast/DOCS.md).
+1. Press the button above and confirm. Or go to **Settings → Apps → App store → ⋮ → Repositories** and add `https://github.com/boszme/loopcast`.
+2. Find **Loopcast** in the store, install it and start it.
+3. Open its web UI. Turn on **Show in sidebar** on the app's page to keep it within reach.
 
-### From a local copy, for development
+Loopcast is not in HACS, which doesn't install apps.
 
-1. Install and start the **Samba share** app, then connect to it (macOS: Finder, Cmd+K, `smb://homeassistant.local`).
-2. Comment out `image` in `loopcast/config.yaml`, or Home Assistant downloads the published image instead of building your copy.
-3. Copy the `loopcast/` folder into the `local_apps` share (`addons` on older versions), so that `local_apps/loopcast/config.yaml` exists.
-4. Open Settings → Apps → App store, then the ⋮ menu → **Check for updates**. Loopcast appears under **Local apps**.
-5. Install it. Home Assistant builds the image on the device, so the first install takes several minutes.
-6. Start it and open its web UI.
+## Use
 
-To test a change, copy the folder again and choose **Rebuild** on the app's page. If `config.yaml` or `apparmor.txt` changed, raise `version` and update instead. Don't run it beside the published app: both use port 8098.
+1. Add a starter loop, or upload a clip of your own.
+2. Choose your TV and press **Play**.
 
-## Release
+There is nothing to set up first. Your clips are kept in the `loopcast` folder of your Home Assistant media. Loopcast can also resume a loop after a restart, if you turn that on.
 
-1. Raise `version` in `loopcast/config.yaml`, describe the changes in `loopcast/CHANGELOG.md`, and push to `main`.
-2. Wait for the tests to pass, then publish a GitHub release whose tag is exactly that version, such as `0.4.0`. This builds, signs and publishes the images. Do it right after pushing, because Home Assistant offers the update as soon as `main` has the new version.
+The [app's documentation](loopcast/DOCS.md) covers settings, storage, permissions and what to do when a loop doesn't play. It is also in the app's **Documentation** tab. For what's new, see the [changelog](loopcast/CHANGELOG.md).
 
-The published image is scanned for known vulnerabilities every week. If that scan fails, a fix is available: release a new version to pick it up.
+## Status
+
+Early, but working. It runs on an Odroid N2+ and has played overnight on a Chromecast with Google TV (4K). Other Chromecast models haven't been tried yet. Apple TV is untested, and known not to work on tvOS 26. The [roadmap](docs/ROADMAP.md) lists what's next.
+
+Something wrong? [Open an issue](https://github.com/boszme/loopcast/issues) and include the app's log, after removing anything private.
+
+## For developers
+
+- [Development](docs/DEVELOPMENT.md): run, test and release Loopcast, or use it without Home Assistant OS
+- [Architecture](docs/ARCHITECTURE.md) and [dependencies](docs/DEPENDENCIES.md)
+- [Adding starter loops](docs/STARTER_PACK.md)
+- Decisions: [1. Endless HLS](docs/adr/0001-endless-hls.md), [2. Cast through Home Assistant first](docs/adr/0002-cast-through-home-assistant.md)
 
 ## Licence
 
 [MIT](LICENSE). ffmpeg is a separate program with its own licence (GPL as packaged by Alpine).
-
-## Docs
-
-- [Architecture](docs/ARCHITECTURE.md)
-- [Dependencies and tradeoffs](docs/DEPENDENCIES.md)
-- [Roadmap and open questions](docs/ROADMAP.md)
-- Decisions: [1. Endless HLS](docs/adr/0001-endless-hls.md), [2. Cast through Home Assistant first](docs/adr/0002-cast-through-home-assistant.md)

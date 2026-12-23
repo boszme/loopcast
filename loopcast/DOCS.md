@@ -1,7 +1,7 @@
 # Loopcast
 
-1. Start the app and open its web UI.
-2. Add a starter loop if any are offered, or upload your own clip, and wait while it is prepared.
+1. Start the app and open its web UI. Turn on **Show in sidebar** to keep it within reach.
+2. Add a starter loop, or upload your own clip, and wait while it is prepared.
 3. Choose a TV and press **Play**.
 
 You don't need to configure anything first. TVs must already be set up in Home Assistant, for example with the Google Cast integration.
