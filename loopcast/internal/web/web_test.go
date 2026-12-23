@@ -160,6 +160,11 @@ func TestPlayAndStop(t *testing.T) {
 	if s.Keeper, err = keeper.Open(lib.StateFile(), 15*time.Minute, tv, s.Stream); err != nil {
 		t.Fatal(err)
 	}
+	w := httptest.NewRecorder()
+	s.Admin().ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/state", nil))
+	if !strings.Contains(w.Body.String(), `"resume_minutes":15`) {
+		t.Errorf("the page isn't told about resuming: %s", w.Body)
+	}
 	for _, c := range []struct {
 		path, body string
 		code       int
@@ -239,6 +244,10 @@ func TestAddStarter(t *testing.T) {
 	}
 	if failed := add("bad"); !strings.Contains(failed, "not the expected") {
 		t.Errorf("a wrong checksum: %q", failed)
+	}
+	// The page shows the error on the card of this clip.
+	if w := call(http.MethodGet, "/api/job"); !strings.Contains(w.Body.String(), `"starter":"bad"`) {
+		t.Errorf("the job doesn't name its clip: %s", w.Body)
 	}
 	if failed := add("fire"); failed != "" {
 		t.Fatal(failed)

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.2 - 2026-12-23
+
+### Changed
+
+- The page shows whether loops resume after a restart, and where to change it.
+- Progress and messages appear on the card where you pressed the button, not at the top of the page. The other **Add** buttons say what they are waiting for.
+- A starter loop you just added stays where it is, with a **Play** button.
+- On a phone, **Play on** stays next to the list of TVs.
+
 ## 0.7.1 - 2026-12-23
 
 ### Changed
