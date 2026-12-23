@@ -38,25 +38,5 @@
     "url": "https://github.com/boszme/loopcast/releases/download/starter-1/aquarium.mp4",
     "licence": "CC0 1.0",
     "credit": "Generated with Google Gemini, looped with Claude"
-  },
-  {
-    "id": "snowfall",
-    "name": "Snowfall",
-    "seconds": 38.4,
-    "bytes": 30018390,
-    "sha256": "395319a4ee048d9e7500fa14937679ff375a9af64ed677d0382d3aeb4896aca5",
-    "url": "https://github.com/boszme/loopcast/releases/download/starter-1/snowfall.mp4",
-    "licence": "CC0 1.0",
-    "credit": "Made with code by Claude, for Loopcast"
-  },
-  {
-    "id": "lava-lamp",
-    "name": "Lava lamp",
-    "seconds": 38.4,
-    "bytes": 9763873,
-    "sha256": "34532a7c12b51997399c1d8a61fd86724aa1bf825a7c7493e24a92318dae5cfa",
-    "url": "https://github.com/boszme/loopcast/releases/download/starter-1/lava-lamp.mp4",
-    "licence": "CC0 1.0",
-    "credit": "Made with code by Claude, for Loopcast"
   }
 ]

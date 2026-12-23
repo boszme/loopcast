@@ -4,7 +4,7 @@
 
 ### Added
 
-- Starter loops: a fireplace, snowfall, rain on a window, northern lights, an aquarium and a lava lamp, which you can add with one press. They are downloaded only when you add them.
+- Starter loops: a fireplace, rain on a window, northern lights and an aquarium, which you can add with one press. They are downloaded only when you add them.
 - Every loop shows a picture, and which TV it is playing on.
 
 ### Changed
