@@ -3,7 +3,7 @@
 Plays short video clips as endless, gapless loops on Chromecast and Apple TV, from a small web UI.
 Runs as a Home Assistant app (formerly "add-on") or as a plain Docker container.
 
-**Status: early, but working.** It runs on Home Assistant OS on an Odroid N2+ and casts to a Chromecast. Apple TV is untested and known to be blocked on tvOS 26. See [Roadmap](docs/ROADMAP.md).
+**Status: early, but working.** It runs on Home Assistant OS on an Odroid N2+ and has played overnight on a Chromecast with Google TV (4K). Apple TV is untested and known to be blocked on tvOS 26. See [Roadmap](docs/ROADMAP.md).
 
 ## Run it locally
 

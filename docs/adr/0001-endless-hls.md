@@ -1,6 +1,6 @@
 # 1. Serve loops as endless live HLS
 
-**Status:** accepted, 22 December 2026. To be confirmed on real TVs.
+**Status:** accepted, 22 December 2026. Confirmed on a Chromecast with Google TV (4K) on 23 December 2026; not yet on an Apple TV.
 
 **Context:** Home Assistant's Cast integration has no repeat mode, and replaying a file leaves a visible gap. Chromecast and Apple TV both play HLS.
 
