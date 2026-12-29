@@ -18,6 +18,10 @@ Home Assistant app, written in Go, that turns short clips into endless HLS and c
 - UI URLs stay relative, because Home Assistant ingress serves the page under a changing path.
 - Standard library first. Record a new dependency in `docs/DEPENDENCIES.md` with the reason.
 
+## Workflow
+
+Follow `docs/WORKFLOW.md`. Whoever writes the code never changes tests, specs or CI. If one of them is wrong, stop and say so.
+
 ## Not yet verified
 
 It runs as a Home Assistant app on an Odroid N2+ and casts to a Chromecast with Google TV (4K), with its AppArmor profile. One overnight run (0.5.0) looked fine. CI runs the `amd64` container with the same profile. Not tried: Apple TV, other Chromecast models, and more than one TV at once. Don't describe them as working until they have been tried.
