@@ -1,0 +1,57 @@
+# Tests may only change with the owner's approval, and not after it. The owner
+# approves them with a review whose text starts with "Tests approved"; GitHub
+# records which commit that was. See docs/WORKFLOW.md.
+name: Approved tests
+
+on:
+  pull_request:
+  pull_request_review:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  approved-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Find the commit whose tests were approved
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+          REVIEWS: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/reviews
+        run: |
+          gh api --paginate "$REVIEWS" --jq '.[]
+            | select(.user.login == env.OWNER and .state != "DISMISSED")
+            | select(.body // "" | test("^\\s*tests approved"; "i")) | .commit_id' >approvals
+          echo "APPROVED=$(tail -n 1 approvals)" >>"$GITHUB_ENV"
+      - name: Compare the tests
+        env:
+          MAIN: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          tests() { git diff --no-renames --name-only "$(git merge-base "$MAIN" "$1")" "$1" -- '*_test.go' '**/testdata/**'; }
+          blob() { git rev-parse --verify --quiet "$1:$2" || echo missing; }
+
+          changed=$(tests "$HEAD")
+          if [ -z "$APPROVED" ]; then
+            [ -z "$changed" ] && { echo "No tests changed."; exit 0; }
+            echo "::error::Tests changed, and the owner hasn't approved them yet:"
+            echo "$changed"
+            exit 1
+          fi
+          git cat-file -e "$APPROVED" 2>/dev/null || git fetch --quiet origin "$APPROVED"
+          changed=$(printf '%s\n%s\n' "$changed" "$(tests "$APPROVED")" | sort -u | sed '/^$/d')
+          bad=0
+          while IFS= read -r file; do
+            [ -z "$file" ] || [ "$(blob "$HEAD" "$file")" = "$(blob "$APPROVED" "$file")" ] && continue
+            echo "::error::$file is not what the owner approved in ${APPROVED:0:7}"
+            bad=1
+          done <<<"$changed"
+          [ $bad = 1 ] || echo "The tests are as approved in ${APPROVED:0:7}."
+          exit $bad

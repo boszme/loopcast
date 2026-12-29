@@ -1,0 +1,12 @@
+# What a change is judged by, and what limits the app, needs the owner's approval.
+# This only counts while the ruleset for main requires review from code owners.
+*_test.go                @boszme
+/.github/                @boszme
+/.claude/                @boszme
+/.opencode/              @boszme
+/CLAUDE.md               @boszme
+/docs/WORKFLOW.md        @boszme
+/docs/adr/               @boszme
+/docs/specs/             @boszme
+/loopcast/apparmor.txt   @boszme
+/loopcast/config.yaml    @boszme
